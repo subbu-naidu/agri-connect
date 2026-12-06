@@ -1,0 +1,27 @@
+{% extends "admin_base.html" %}
+{% block title %}Products{% endblock %}
+{% block page_title %}Products{% endblock %}
+{% block breadcrumb %}Products{% endblock %}
+{% block content %}
+<div class="admin-page-intro"><div><p class="admin-page-kicker">LISTING OVERSIGHT</p><p class="admin-page-description">Review marketplace listings and remove unavailable or inappropriate products.</p></div><span class="admin-result-total">{{ page.total }} listings</span></div>
+<section class="admin-card admin-table-card">
+  <form class="admin-table-toolbar admin-filter-toolbar" method="get" action="{{ url_for('admin.products') }}">
+    <label class="admin-search-field"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="visually-hidden">Search listings</span><input type="search" name="q" value="{{ search }}" placeholder="Search product or farmer"></label>
+    <label class="admin-filter-field"><span class="visually-hidden">Filter by category</span><select name="category"><option value="">All categories</option>{% for item in categories %}<option value="{{ item }}" {% if category == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+    <label class="admin-filter-field"><span class="visually-hidden">Filter by farmer</span><select name="farmer_id"><option value="">All farmers</option>{% for farmer in farmers %}<option value="{{ farmer.id }}" {% if farmer_id == farmer.id %}selected{% endif %}>{{ farmer.name }}</option>{% endfor %}</select></label>
+    <button class="admin-btn admin-btn-secondary" type="submit">Apply filters</button>
+  </form>
+  {% if page.items %}
+  <div class="admin-table-scroll"><table class="admin-data-table"><thead><tr><th scope="col">Listing</th><th scope="col">Farmer</th><th scope="col">Category</th><th scope="col">Price</th><th scope="col">Stock</th><th scope="col">Status</th><th scope="col">Listed</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>{% for product in page.items %}<tr>
+      <td><span class="admin-primary-cell">{{ product.product_name }}</span><small class="admin-secondary-cell">#{{ product.id }}</small></td>
+      <td><a class="admin-plain-link" href="{{ url_for('admin.user_detail', user_id=product.farmer_id) }}">{{ product.farmer.name }}</a></td>
+      <td>{{ product.category }}</td><td class="admin-tabular">₹{{ '%.2f'|format(product.price) }} / {{ product.unit }}</td><td class="admin-tabular">{{ product.quantity }} {{ product.unit }}</td>
+      <td><span class="admin-status-badge {% if product.status == 'available' %}admin-status-green{% elif product.status == 'sold_out' %}admin-status-amber{% else %}admin-status-slate{% endif %}">{{ product.status|replace('_',' ')|title }}</span></td>
+      <td><time datetime="{{ product.created_at.isoformat() }}">{{ product.created_at.strftime('%b %d, %Y') }}</time></td>
+      <td>{% if product.status != 'removed' %}<button class="admin-icon-button admin-icon-danger" type="button" aria-label="Remove {{ product.product_name }}" title="Remove listing" data-confirm-action="{{ url_for('admin.remove_product', product_id=product.id) }}" data-confirm-title="Remove listing?" data-confirm-message="{{ product.product_name }} will no longer be available for new purchase requests. Existing request and transaction records will be retained." data-confirm-label="Remove listing" data-confirm-tone="danger"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>{% else %}<span class="admin-muted">No actions</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="admin-empty-state"><span><i class="fa-solid fa-box-open" aria-hidden="true"></i></span><h2>No listings found</h2><p>Adjust your search or filters to see listings.</p></div>{% endif %}
+  {% if page.pages > 1 %}<nav class="admin-pagination" aria-label="Product pages"><span>Page {{ page.page }} of {{ page.pages }}</span><div>{% if page.has_prev %}<a class="admin-page-button" href="{{ url_for('admin.products', page=page.prev_num, q=search, category=category, farmer_id=farmer_id) }}" aria-label="Previous page"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>{% endif %}{% if page.has_next %}<a class="admin-page-button" href="{{ url_for('admin.products', page=page.next_num, q=search, category=category, farmer_id=farmer_id) }}" aria-label="Next page"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}</div></nav>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "admin_base.html" %}
+{% block title %}Transactions{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+{% block breadcrumb %}Transactions{% endblock %}
+{% block content %}
+<div class="admin-page-intro"><div><p class="admin-page-kicker">RECORDED DEALS</p><p class="admin-page-description">Read-only records created when farmers accept purchase requests. Payments are not processed here.</p></div><span class="admin-result-total">{{ page.total }} transactions</span></div>
+<section class="admin-card admin-table-card">
+  {% if page.items %}
+  <div class="admin-table-toolbar admin-local-table-toolbar">
+    <label class="admin-search-field"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="visually-hidden">Search transactions on this page</span><input type="search" data-table-search placeholder="Search transactions on this page"></label>
+    <label class="admin-filter-field"><span class="visually-hidden">Filter transactions by status</span><select data-table-filter><option value="">All statuses</option>{% for status in page.items|map(attribute='transaction_status')|unique|list %}<option value="{{ status }}">{{ status|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+    <span class="admin-toolbar-count" data-table-count aria-live="polite">Showing {{ page.items|length }} on this page</span>
+  </div>
+  <div class="admin-table-scroll"><table class="admin-data-table"><thead><tr><th scope="col">Transaction</th><th scope="col">Request</th><th scope="col">Product</th><th scope="col">Buyer</th><th scope="col">Farmer</th><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Recorded</th></tr></thead><tbody>
+    {% for item in page.items %}<tr data-table-row data-table-filter-value="{{ item.transaction_status }}"><td class="admin-tabular">#{{ item.id }}<small class="admin-secondary-cell">{{ item.transaction_status|replace('_',' ')|title }}</small></td><td class="admin-tabular">#{{ item.request_id }}</td><td>{{ item.request.product.product_name if item.request and item.request.product else 'Product removed' }}</td><td>{{ item.buyer.name }}</td><td>{{ item.farmer.name }}</td><td class="admin-tabular">{{ item.quantity }} {{ item.request.product.unit if item.request and item.request.product else '' }}</td><td class="admin-tabular">₹{{ '%.2f'|format(item.amount) }}</td><td><time datetime="{{ item.created_at.isoformat() }}">{{ item.created_at.strftime('%b %d, %Y %H:%M') }}</time></td></tr>{% endfor %}
+    <tr class="admin-filter-empty" hidden><td colspan="8">No matching transactions on this page.</td></tr>
+  </tbody></table></div>{% else %}<div class="admin-empty-state"><span><i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i></span><h2>No transactions recorded</h2><p>Accepted purchase requests will create a transaction record.</p></div>{% endif %}
+  {% if page.pages > 1 %}<nav class="admin-pagination" aria-label="Transaction pages"><span>Page {{ page.page }} of {{ page.pages }}</span><div>{% if page.has_prev %}<a class="admin-page-button" href="{{ url_for('admin.transactions', page=page.prev_num) }}" aria-label="Previous page"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>{% endif %}{% if page.has_next %}<a class="admin-page-button" href="{{ url_for('admin.transactions', page=page.next_num) }}" aria-label="Next page"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}</div></nav>{% endif %}
+</section>
+{% endblock %}

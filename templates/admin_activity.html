@@ -1,0 +1,11 @@
+{% extends "admin_base.html" %}
+{% block title %}Recent activity{% endblock %}
+{% block page_title %}Recent activity{% endblock %}
+{% block breadcrumb %}Activity{% endblock %}
+{% block content %}
+<div class="admin-page-intro"><div><p class="admin-page-kicker">PLATFORM TIMELINE</p><p class="admin-page-description">Recent account, listing, request, and image-analysis events.</p></div><span class="admin-result-total">{{ activity|length }} recent events</span></div>
+<section class="admin-card admin-full-activity">
+  {% if activity %}<ol class="admin-activity-list admin-activity-expanded">{% for event in activity %}<li><span class="admin-activity-icon"><i class="fa-solid {{ event.icon }}" aria-hidden="true"></i></span><span class="admin-activity-copy"><b>{{ event.title }}</b><small>{{ event.detail }}</small></span><time class="admin-relative-time" datetime="{{ event.created_at.isoformat() }}">{{ event.created_at.strftime('%b %d, %Y %H:%M') }}</time></li>{% endfor %}</ol>
+  {% else %}<div class="admin-empty-state"><span><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span><h2>No activity recorded</h2><p>Marketplace activity will appear here as it happens.</p></div>{% endif %}
+</section>
+{% endblock %}

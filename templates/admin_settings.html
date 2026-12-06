@@ -1,0 +1,17 @@
+{% extends "admin_base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block breadcrumb %}Settings{% endblock %}
+{% block content %}
+<div class="admin-page-intro"><div><p class="admin-page-kicker">PLATFORM CONFIGURATION</p><p class="admin-page-description">Set the commission rate applied to accepted transactions going forward.</p></div><a class="admin-btn admin-btn-secondary" href="{{ url_for('admin.finance') }}">View finance report</a></div>
+<section class="admin-card admin-form-card finance-settings-card">
+  <div class="admin-card-heading"><div><h2>Platform commission</h2><p>New transactions store this rate when a farmer accepts the request.</p></div><span class="admin-demo-badge">Default 2%</span></div>
+  <form method="post" action="{{ url_for('admin.settings') }}" class="finance-settings-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Commission rate (%)<input type="number" name="commission_rate" min="0" max="100" step="0.01" value="{{ '%.2f'|format(setting.commission_rate) }}" required></label>
+    <p>Changing this setting does not rewrite commission rates already stored on historical transactions.</p>
+    <button class="admin-btn admin-btn-primary" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save commission rate</button>
+  </form>
+</section>
+<details class="admin-card finance-formula-note"><summary>How this is calculated</summary><p>Commission due = accepted transaction amount × the percentage rate saved when that transaction was accepted. This is an offline-payment model: it does not report money received and does not trigger a payment. Older transactions without a saved rate remain unpriced rather than being assigned a new rate.</p></details>
+{% endblock %}

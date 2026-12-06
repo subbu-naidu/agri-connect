@@ -1,0 +1,26 @@
+{% extends "admin_base.html" %}
+{% block title %}AI analysis log{% endblock %}
+{% block page_title %}AI analysis log{% endblock %}
+{% block breadcrumb %}AI Analysis{% endblock %}
+{% block content %}
+<div class="admin-page-intro"><div><p class="admin-page-kicker">VISION ASSISTANCE</p><p class="admin-page-description">Stored image-analysis metadata. Model suggestions are not validated product or quality assessments.</p></div><span class="admin-result-total">{{ page.total }} analyses</span></div>
+<section class="admin-card admin-table-card">
+  {% if page.items %}
+  <div class="admin-table-toolbar admin-local-table-toolbar">
+    <label class="admin-search-field"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="visually-hidden">Search analyses on this page</span><input type="search" data-table-search placeholder="Search analyses on this page"></label>
+    <label class="admin-filter-field"><span class="visually-hidden">Filter analyses by mode</span><select data-table-filter><option value="">All modes</option>{% for mode in page.items|map(attribute='quality_mode')|unique|list %}<option value="{{ mode or 'not_recorded' }}">{% if mode %}{{ mode|replace('_',' ')|title }}{% else %}Not recorded{% endif %}</option>{% endfor %}</select></label>
+    <span class="admin-toolbar-count" data-table-count aria-live="polite">Showing {{ page.items|length }} on this page</span>
+  </div>
+  <div class="admin-table-scroll"><table class="admin-data-table"><thead><tr><th scope="col">Analysis</th><th scope="col">Product</th><th scope="col">Detected class</th><th scope="col">Detection confidence</th><th scope="col">Quality suggestion</th><th scope="col">Mode</th><th scope="col">Run at</th></tr></thead><tbody>
+    {% for item in page.items %}<tr data-table-row data-table-filter-value="{{ item.quality_mode or 'not_recorded' }}">
+      <td class="admin-tabular">#{{ item.id }}</td><td>{{ item.product.product_name if item.product else 'Not linked to a listing' }}</td><td><span class="admin-primary-cell">{{ item.detected_class or 'No supported class' }}</span></td>
+      <td>{% if item.confidence is not none %}<div class="admin-confidence"><progress class="admin-confidence-progress" max="1" value="{{ item.confidence }}" aria-label="Detection confidence {{ '%.1f'|format(item.confidence * 100) }} percent"></progress><b>{{ '%.1f'|format(item.confidence * 100) }}%</b></div>{% else %}<span class="admin-muted">No confidence</span>{% endif %}</td>
+      <td>{% if item.quality_prediction %}<span>{{ item.quality_prediction }}</span><small class="admin-secondary-cell">Advisory only{% if item.quality_confidence is not none %} · {{ '%.1f'|format(item.quality_confidence * 100) }}%{% endif %}</small>{% else %}<span class="admin-muted">No prediction</span>{% endif %}</td>
+      <td>{% if item.quality_mode == 'model' %}<span class="admin-mode-badge admin-mode-model"><i class="fa-solid fa-microchip" aria-hidden="true"></i> Model</span>{% elif item.quality_mode == 'demo' %}<span class="admin-mode-badge admin-mode-demo"><i class="fa-solid fa-flask" aria-hidden="true"></i> Demo mode</span>{% elif item.quality_mode %}<span class="admin-mode-badge admin-mode-unknown">{{ item.quality_mode|title }}</span>{% else %}<span class="admin-mode-badge admin-mode-unknown">Not recorded</span>{% endif %}</td>
+      <td><time datetime="{{ item.created_at.isoformat() }}">{{ item.created_at.strftime('%b %d, %Y %H:%M') }}</time></td>
+    </tr>{% endfor %}
+    <tr class="admin-filter-empty" hidden><td colspan="7">No matching analyses on this page.</td></tr>
+  </tbody></table></div>{% else %}<div class="admin-empty-state"><span><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span><h2>No analyses yet</h2><p>Farmer image analyses will be recorded here.</p></div>{% endif %}
+  {% if page.pages > 1 %}<nav class="admin-pagination" aria-label="Analysis pages"><span>Page {{ page.page }} of {{ page.pages }}</span><div>{% if page.has_prev %}<a class="admin-page-button" href="{{ url_for('admin.analyses', page=page.prev_num) }}" aria-label="Previous page"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>{% endif %}{% if page.has_next %}<a class="admin-page-button" href="{{ url_for('admin.analyses', page=page.next_num) }}" aria-label="Next page"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endif %}</div></nav>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "admin_base.html" %}
+{% block title %}Platform costs{% endblock %}
+{% block page_title %}Platform costs{% endblock %}
+{% block breadcrumb %}Platform costs{% endblock %}
+{% block content %}
+<div class="admin-page-intro"><div><p class="admin-page-kicker">ADMIN-RECORDED EXPENSES</p><p class="admin-page-description">Record actual platform costs. These values reduce commission due in the finance reports.</p></div><a class="admin-btn admin-btn-secondary" href="{{ url_for('admin.finance') }}">View finance report</a></div>
+<section class="admin-card admin-form-card finance-cost-form-card">
+  <div class="admin-card-heading"><div><h2>{{ 'Edit cost record' if cost else 'Add a platform cost' }}</h2><p>All entries are editable or removable and use CSRF protection.</p></div></div>
+  <form class="finance-cost-form" method="post" action="{{ url_for('admin.edit_platform_cost', cost_id=cost.id) if cost else url_for('admin.add_platform_cost') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Date<input type="date" name="date" value="{{ cost.date.isoformat() if cost else '' }}" required></label>
+    <label>Category<select name="category" required><option value="">Choose category</option>{% for category in categories %}<option value="{{ category }}" {% if cost and cost.category == category %}selected{% endif %}>{{ category|title }}</option>{% endfor %}</select></label>
+    <label>Amount (₹)<input type="number" name="amount" min="0.01" max="1000000000" step="0.01" value="{{ cost.amount if cost else '' }}" required></label>
+    <label class="finance-note-field">Note <span>(optional)</span><input type="text" name="note" maxlength="500" value="{{ cost.note if cost else '' }}" placeholder="Invoice reference or short description"></label>
+    <div><button class="admin-btn admin-btn-primary" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> {{ 'Save changes' if cost else 'Record cost' }}</button>{% if cost %} <a class="admin-btn admin-btn-secondary" href="{{ url_for('admin.platform_costs') }}">Cancel edit</a>{% endif %}</div>
+  </form>
+</section>
+<section class="admin-card admin-table-card finance-cost-table-card">
+  <div class="admin-table-toolbar"><div><h2>Cost ledger</h2><p>Recorded platform costs: {{ costs|length }}</p></div></div>
+  {% if costs %}<div class="admin-table-scroll"><table class="admin-data-table"><thead><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th><th>Actions</th></tr></thead><tbody>
+    {% for row in costs %}<tr><td>{{ row.date.strftime('%b %d, %Y') }}</td><td><span class="admin-role-pill">{{ row.category|title }}</span></td><td>{{ row.note or '—' }}</td><td>₹{{ '%.2f'|format(row.amount) }}</td><td class="admin-row-actions"><a class="admin-icon-button" href="{{ url_for('admin.edit_platform_cost', cost_id=row.id) }}" aria-label="Edit cost record" title="Edit"><i class="fa-solid fa-pen" aria-hidden="true"></i></a><button class="admin-icon-button admin-icon-danger" type="button" data-confirm-action="{{ url_for('admin.delete_platform_cost', cost_id=row.id) }}" data-confirm-title="Delete platform cost?" data-confirm-message="This removes the {{ row.category }} cost of ₹{{ '%.2f'|format(row.amount) }} dated {{ row.date.strftime('%b %d, %Y') }} from finance reports." data-confirm-label="Delete cost" data-confirm-tone="danger" aria-label="Delete cost record"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="admin-empty-state"><span><i class="fa-solid fa-receipt" aria-hidden="true"></i></span><h2>No costs recorded</h2><p>Add hosting, SMS, marketing, salaries, or other platform costs as they occur.</p></div>{% endif %}
+</section>
+<details class="admin-card finance-formula-note"><summary>How costs affect the report</summary><p>Monthly net profit or loss = commission due (offline payment) − costs entered in this ledger. Cost entries represent recorded expenses only; AgriConnect does not process or confirm payments.</p></details>
+{% endblock %}

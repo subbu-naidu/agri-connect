@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}AI produce analysis{% endblock %}
+{% block content %}
+<section class="form-page"><div class="container ai-page">
+  <div class="dashboard-heading">
+    <div><a class="back-link" href="{{ url_for('farmer.dashboard') }}">← Dashboard</a><span class="eyebrow">Optional computer-vision assistance</span><h1>Review a produce image.</h1><p>Detection is a suggestion, not a crop guarantee. Your judgment remains the final word.</p></div>
+    <a class="btn btn-outline" href="{{ url_for('farmer.add_product') }}">Skip to listing →</a>
+  </div>
+  <form class="ai-upload-form" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="ai-upload">Choose a JPEG, PNG, or WebP image (5 MB max)</label>
+    <div class="ai-upload-controls"><input id="ai-upload" name="image" type="file" accept="image/jpeg,image/png,image/webp" required><button class="btn" type="submit">Analyze image <span>✳</span></button></div>
+  </form>
+
+  {% if result %}
+  <section class="analysis-results" aria-live="polite">
+    <div class="analysis-image-card">
+      <div class="analysis-image-heading"><span class="eyebrow">Processed image preview</span><span class="ai-pill-light">IMAGE ANALYSIS</span></div>
+      <img class="analysis-main-image" src="{{ url_for('static', filename=result.analysis.analysis_image) }}" alt="Image annotated with detected object boxes" width="1280" height="1280" loading="lazy">
+      <p class="analysis-caption">Bounding boxes appear only when a supported product is detected above the confidence threshold.</p>
+    </div>
+    <div class="analysis-detail-card">
+      <span class="eyebrow">Product identification</span>
+      {% if result.detected_class %}
+        <h2>Possible match: {{ result.detected_class }}</h2>
+        <p class="analysis-confidence">Model confidence: <b>{{ '%.1f'|format(result.confidence * 100) }}%</b></p>
+        <p>{{ result.detection_message }}</p>
+      {% else %}
+        <h2>No product suggested</h2>
+        <p class="analysis-warning">{{ result.detection_message }}{% if result.confidence is not none %} Top detection confidence: {{ '%.1f'|format(result.confidence * 100) }}%.{% endif %}</p>
+      {% endif %}
+      <div class="quality-result">
+        <div class="quality-result-heading"><b>Quality classifier</b><span class="status-pill {% if result.quality.mode == 'trained_model' %}status-available{% else %}status-pending{% endif %}">{{ result.quality.mode|replace('_',' ') }}</span></div>
+        {% if result.quality.prediction %}
+          <p>Model suggestion: <b>{{ result.quality.prediction }}</b> · {{ '%.1f'|format(result.quality.confidence * 100) }}%</p>
+        {% else %}
+          <p>{{ result.quality.message }}</p>
+        {% endif %}
+        <small>{{ result.quality.warning }}</small>
+      </div>
+      <div class="visual-indicator">
+        <b>Experimental visual indicator</b>
+        <p>Dark pixels: {{ result.visual.dark_pixel_percent }}% · Brown pixels: {{ result.visual.brown_pixel_percent }}%</p>
+        <small>{{ result.visual.note }}</small>
+      </div>
+      {% if result.visual.crops %}
+        <div class="crop-previews"><b>Detected-object crops</b><div>{% for crop in result.visual.crops %}<img src="{{ url_for('static', filename='processed/' ~ crop) }}" alt="Cropped detected object {{ loop.index }}" width="160" height="140" loading="lazy">{% endfor %}</div></div>
+      {% endif %}
+      <form class="confirm-analysis-form" method="get" action="{{ url_for('farmer.add_product') }}">
+        <input type="hidden" name="analysis_id" value="{{ result.analysis.id }}">
+        <label>Confirm or correct product name<input name="product_name" maxlength="100" required value="{{ result.detected_class or '' }}" placeholder="Enter the produce name"></label>
+        {% if result.suggestions %}<div class="ai-suggestion-list" aria-label="One-click produce suggestions"><b>Choose a suggestion or type your own:</b>{% for suggestion in result.suggestions %}<button type="button" class="ai-suggestion-choice" data-product-suggestion="{{ suggestion.label }}" data-suggestion-category="{{ suggestion.category }}">{{ suggestion.label }}{% if suggestion.count > 1 %} ({{ suggestion.count }} detected){% endif %}</button>{% endfor %}</div>{% endif %}
+        <label>Confirm or correct category<select name="category" required><option value="">Choose category</option>{% for category in categories %}<option value="{{ category }}" {% if result.suggested_category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}</select></label>
+        <p class="manual-grade-note">On the next screen, review and manually confirm the quality grade before saving the listing.</p>
+        <button class="btn" type="submit">Continue to listing <span>→</span></button>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+</div></section>
+{% endblock %}

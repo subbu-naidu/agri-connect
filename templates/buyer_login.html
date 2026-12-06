@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Buyer login{% endblock %}
+{% block content %}
+<section class="auth-page role-auth-page buyer-auth-page">
+  <div class="auth-art">
+    <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=85" alt="Fresh market produce" width="1100" height="800">
+    <div><span class="eyebrow">Source with confidence</span><h2>Fresh connections start here.</h2><p>Find nearby produce and stay up to date on your requests.</p></div>
+  </div>
+  <div class="auth-main">
+    <form class="auth-card" method="post" data-loading-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <a class="back-link" href="{{ url_for('products.home') }}">← Home</a>
+      <span class="eyebrow">Buyer sign in</span>
+      <h1>Welcome back.</h1>
+      <p>Continue sourcing directly from farmers.</p>
+      <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254" value="{{ request.form.get('email','') }}"></label>
+      <label>Password<span class="password-control"><input name="password" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span></label>
+      <button class="btn auth-submit" type="submit" data-loading-label="Signing in…">Buyer login <span>→</span></button>
+      <div class="auth-bottom">New to AgriConnect? <a href="{{ url_for('auth.buyer_signup') }}">Create a buyer account</a></div>
+      <div class="auth-bottom">Growing produce? <a href="{{ url_for('auth.farmer_login') }}">Farmer login</a></div>
+    </form>
+  </div>
+</section>
+{% endblock %}

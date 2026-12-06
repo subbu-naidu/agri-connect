@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}Farm direct. Buy local.{% endblock %}
+{% block head %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/hero.css') }}">
+{% endblock %}
+{% block content %}
+<svg class="hero-symbol-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="tomato-skin" cx="38%" cy="28%" r="75%">
+      <stop offset="0" stop-color="#ff7966"/>
+      <stop offset=".58" stop-color="#e7483c"/>
+      <stop offset="1" stop-color="#bd302c"/>
+    </radialGradient>
+    <linearGradient id="mango-skin" x1=".2" y1=".1" x2=".8" y2=".9">
+      <stop offset="0" stop-color="#ffdf67"/>
+      <stop offset=".56" stop-color="#f8a53b"/>
+      <stop offset="1" stop-color="#df6831"/>
+    </linearGradient>
+    <linearGradient id="spinach-skin" x1=".1" y1=".1" x2=".9" y2=".9">
+      <stop offset="0" stop-color="#7eae44"/>
+      <stop offset="1" stop-color="#2f6933"/>
+    </linearGradient>
+    <linearGradient id="brinjal-skin" x1=".15" y1=".1" x2=".85" y2=".9">
+      <stop offset="0" stop-color="#9463bf"/>
+      <stop offset=".55" stop-color="#583879"/>
+      <stop offset="1" stop-color="#35234e"/>
+    </linearGradient>
+    <linearGradient id="carrot-skin" x1=".2" y1=".1" x2=".8" y2="1">
+      <stop offset="0" stop-color="#ffad46"/>
+      <stop offset="1" stop-color="#df6427"/>
+    </linearGradient>
+  </defs>
+  <symbol id="produce-tomato" viewBox="0 0 240 240">
+    <path d="M119 55c-17-12-34-14-49-5-21-3-39 12-45 33-9 30-4 74 20 101 18 21 43 31 75 29 32 2 57-8 75-29 24-27 29-71 20-101-6-21-24-36-45-33-15-9-32-7-49 5l-1 1z" fill="url(#tomato-skin)"/>
+    <path d="m120 64 10-28 12 22 22-12-6 25 25 2-23 15-19-9-21 7-21-7-19 9-23-15 25-2-6-25 22 12 12-22 10 28z" fill="#397343"/>
+    <path d="M120 45c3-13 12-19 23-22" fill="none" stroke="#315c34" stroke-linecap="round" stroke-width="8"/>
+    <ellipse cx="76" cy="93" rx="14" ry="25" fill="#fff" opacity=".14" transform="rotate(22 76 93)"/>
+  </symbol>
+  <symbol id="produce-mango" viewBox="0 0 240 240">
+    <path d="M133 27c-8 22-24 34-48 40-28 7-49 27-58 55-14 44 14 95 59 111 42 15 89-5 112-43 25-41 19-88-10-126-15-20-33-32-55-37z" fill="url(#mango-skin)"/>
+    <path d="M131 34c-6-13-5-22 2-30" fill="none" stroke="#4b6835" stroke-linecap="round" stroke-width="8"/>
+    <path d="M119 42c27-18 50-18 68-2-24 13-45 15-68 2z" fill="#557d3e"/>
+    <path d="M87 82c-20 27-22 60-7 91" fill="none" stroke="#fff1b1" stroke-linecap="round" stroke-width="9" opacity=".35"/>
+  </symbol>
+  <symbol id="produce-spinach" viewBox="0 0 240 240">
+    <path d="M28 202C14 137 37 64 104 31c43-21 83-16 111-9-4 55-18 103-55 140-36 37-84 51-132 40z" fill="url(#spinach-skin)"/>
+    <path d="M27 204c50-57 105-106 181-170M73 157l-11-55m50 17-2-52m-3 116 47 1m-15-39 51 9" fill="none" stroke="#d7e9a1" stroke-linecap="round" stroke-width="7" opacity=".72"/>
+    <path d="M104 31c-14-18-15-29-8-39 17 10 24 22 23 40" fill="#659447"/>
+  </symbol>
+  <symbol id="produce-brinjal" viewBox="0 0 240 240">
+    <path d="M78 48c27-22 66-26 97-7 36 22 50 68 33 108-17 42-65 74-110 71-38-2-69-30-70-65-1-26 13-47 34-69 7-8 12-24 16-38z" fill="url(#brinjal-skin)"/>
+    <path d="M98 49c-23-17-48-16-67-2 18 4 25 15 29 29-15-4-31 0-42 14 23 1 36 10 43 24l21-18 22-47z" fill="#51834b"/>
+    <path d="M97 51c8-20 21-33 42-39" fill="none" stroke="#4d6e3c" stroke-linecap="round" stroke-width="10"/>
+    <path d="M126 78c17 3 33 15 41 31" fill="none" stroke="#cdb2e4" stroke-linecap="round" stroke-width="8" opacity=".36"/>
+  </symbol>
+  <symbol id="produce-carrot" viewBox="0 0 240 240">
+    <path d="M75 60c34-20 78-14 102 11 19 20 25 49 14 77-11 30-34 60-72 92-8 7-20 4-22-6-10-45-25-81-49-110-21-26-10-53 27-64z" fill="url(#carrot-skin)"/>
+    <path d="M89 62c-18-16-24-32-17-48 18 8 29 21 33 40 4-28 15-43 34-48 3 22-5 42-24 59 23-16 44-18 62-7-13 19-34 28-63 25" fill="#4a7c3d"/>
+    <path d="m83 112 31-4m-19 37 33-6m-20 40 31-7" fill="none" stroke="#ffd28c" stroke-linecap="round" stroke-width="7" opacity=".7"/>
+  </symbol>
+  <symbol id="produce-grain" viewBox="0 0 240 240">
+    <path d="M119 221V35M119 123 75 78m44 75 48-54m-48-18L88 43m31 53 33-43" fill="none" stroke="#547b3b" stroke-linecap="round" stroke-width="9"/>
+    <g fill="#d3a847"><ellipse cx="93" cy="72" rx="13" ry="25" transform="rotate(-40 93 72)"/><ellipse cx="145" cy="118" rx="13" ry="25" transform="rotate(42 145 118)"/><ellipse cx="102" cy="45" rx="12" ry="22" transform="rotate(-40 102 45)"/><ellipse cx="136" cy="62" rx="12" ry="22" transform="rotate(40 136 62)"/><ellipse cx="75" cy="112" rx="12" ry="22" transform="rotate(-42 75 112)"/></g>
+  </symbol>
+  <symbol id="produce-pulse" viewBox="0 0 240 240">
+    <path d="M40 143c15-62 61-94 121-87 27 3 42 17 42 35-1 48-38 98-92 112-37 10-77-18-71-60z" fill="#5c8a4c"/>
+    <path d="M49 159c46-50 91-78 145-99" fill="none" stroke="#d9e8a7" stroke-linecap="round" stroke-width="8"/>
+    <circle cx="92" cy="125" r="13" fill="#b4d58a"/><circle cx="119" cy="105" r="13" fill="#b4d58a"/><circle cx="146" cy="88" r="13" fill="#b4d58a"/>
+  </symbol>
+  <symbol id="produce-spice" viewBox="0 0 240 240">
+    <path d="M60 59c50 9 89 33 116 71-28 50-66 77-116 83 22-46 22-91 0-154z" fill="#c94d3b"/>
+    <path d="M60 59c-10-20-8-35 5-48 18 15 25 32 19 53m-7 0c27-16 52-17 73-3-17 19-39 26-67 19" fill="#4f8246"/>
+  </symbol>
+  <symbol id="produce-dairy" viewBox="0 0 240 240">
+    <path d="M80 57h80l21 35v116H59V92z" fill="#fffdf5" stroke="#91a8a0" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M80 57V31h80v26m-80 0 40 28 40-28" fill="#d9e9e2" stroke="#91a8a0" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M94 133h52v40H94z" fill="#7fae9a"/><path d="M109 145h22" stroke="#fff" stroke-linecap="round" stroke-width="7"/>
+  </symbol>
+</svg>
+
+{% macro hero_slide(item, index, total, is_demo=false) %}
+  {% set category = item.category|lower %}
+  {% set full_name = item.product_name %}
+  {% set display_name = full_name if full_name|length <= 18 else full_name[:17] ~ '…' %}
+  <div class="hero-slide{% if index == 0 %} is-active{% endif %}"
+       data-produce-slide data-slide-key="{{ item.key if is_demo else item.id }}"
+       data-product-id="{{ '' if is_demo else item.id }}"
+       data-product-name="{{ full_name }}" data-category="{{ category }}"
+       data-symbol="{{ item.symbol }}" data-price="{{ '' if is_demo else item.price }}"
+       data-unit="{{ '' if is_demo else item.unit }}"
+       data-quantity="{{ '' if is_demo else item.quantity }}"
+       data-location="{{ '' if is_demo else item.location }}"
+       data-image-url="{{ '' if is_demo else item.image_url or '' }}"
+       data-cutout-url="{{ '' if is_demo else item.cutout_url or '' }}"
+       data-details-url="{{ '' if is_demo else item.details_url }}"
+       data-updated-at="{{ '' if is_demo else item.updated_at or '' }}"
+       data-demo="{{ 'true' if is_demo else 'false' }}"
+       data-sample="{{ 'true' if is_demo or item.is_demo else 'false' }}"
+       role="group" aria-roledescription="slide"
+       aria-label="{{ index + 1 }} of {{ total }}: {{ full_name }}"
+       aria-hidden="{{ 'false' if index == 0 else 'true' }}">
+    <div class="hero-layer hero-layer-word" data-layer="word">
+      <span class="hero-word" data-hero-word>{{ display_name }}</span>
+      <div class="hero-product-meta" data-hero-meta>
+        {% if is_demo %}<span>Sample produce</span>{% else %}<span>{% if item.is_demo %}SAMPLE · illustrative price · {% endif %}₹{{ '%.2f'|format(item.price) }}/{{ item.unit }} · {{ '%.2f'|format(item.quantity) }} {{ item.unit }} · {{ item.location }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="hero-layer hero-layer-shadow" data-layer="shadow"><span class="hero-shadow hero-shadow-main"></span></div>
+    <div class="hero-layer hero-layer-hero" data-layer="hero">
+      <div class="hero-piece hero-piece-main" data-hero-piece data-item-index="0">
+        <div class="hero-art">
+          {% if not is_demo and (item.cutout_url or item.image_url) %}
+          <img src="{{ item.cutout_url or item.image_url }}" alt="{{ full_name }}" width="720" height="720" decoding="async" fetchpriority="high">
+          {% else %}
+          <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#{{ item.symbol }}"></use></svg>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="hero-layer hero-layer-fruit" data-layer="fruit"></div>
+    <div class="hero-layer hero-layer-corner" data-layer="corner"></div>
+  </div>
+{% endmacro %}
+
+<section class="produce-hero" aria-label="AgriConnect produce showcase"
+         data-products-url="{{ url_for('products.api_hero_products') }}"
+         data-farmer-signup-url="{{ url_for('auth.farmer_signup') }}"
+         data-marketplace-url="{{ url_for('products.marketplace') }}">
+  <nav class="hero-topbar" aria-label="Homepage navigation">
+    <a class="hero-brand hero-entrance" href="{{ url_for('products.home') }}" aria-label="AgriConnect home">
+      <i class="fa-solid fa-seedling" aria-hidden="true"></i><span>AgriConnect</span>
+    </a>
+    <button class="hero-menu-toggle" type="button" aria-label="Open homepage navigation" aria-controls="hero-account-links" aria-expanded="false">☰</button>
+    <div class="hero-tabs hero-entrance" role="tablist" aria-label="Featured products">
+      {% set initial_slides = hero_products if hero_products else demo_hero_slides %}
+      {% for item in initial_slides %}
+      <button class="hero-tab{% if loop.first %} is-active{% endif %}" id="hero-tab-{{ item.id if hero_products else item.key }}" type="button" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" {% if loop.first %}aria-current="true"{% endif %} aria-controls="hero-slider" tabindex="{{ '0' if loop.first else '-1' }}" data-produce-tab="{{ item.id if hero_products else item.key }}" aria-label="{{ item.product_name }}">
+        <span>{{ item.product_name if item.product_name|length <= 11 else item.product_name[:10] ~ '…' }}</span>
+      </button>
+      {% endfor %}
+      <span class="hero-tab-indicator" aria-hidden="true"></span>
+    </div>
+    <div class="hero-account-links hero-entrance" id="hero-account-links">
+      {% if current_user %}
+        {% if current_user.role == 'farmer' %}
+          <a href="{{ url_for('farmer.dashboard') }}">Dashboard</a>
+          <a class="hero-notifications-link" href="{{ url_for('notifications.farmer_notifications') }}" aria-label="Notifications{% if pending_notifications %}, {{ pending_notifications }} unread{% endif %}" title="Notifications">
+            <i class="fa-regular fa-bell" aria-hidden="true"></i>
+            {% if pending_notifications %}<span class="hero-notification-count">{{ pending_notifications }}</span>{% endif %}
+          </a>
+        {% elif current_user.role == 'buyer' %}
+          <a href="{{ url_for('buyer.dashboard') }}">Dashboard</a>
+          <a class="hero-notifications-link" href="{{ url_for('notifications.buyer_notifications') }}" aria-label="Notifications{% if pending_notifications %}, {{ pending_notifications }} unread{% endif %}" title="Notifications">
+            <i class="fa-regular fa-bell" aria-hidden="true"></i>
+            {% if pending_notifications %}<span class="hero-notification-count">{{ pending_notifications }}</span>{% endif %}
+          </a>
+        {% else %}
+          <a href="{{ url_for('admin.dashboard') }}">Admin console</a>
+        {% endif %}
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Logout</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('auth.role_select') }}">Login</a>
+        <a class="hero-join-link" href="{{ url_for('auth.role_select') }}">Join</a>
+      {% endif %}
+      {% if not current_user or current_user.role != 'admin' %}
+        <a class="hero-admin-login-icon" href="{{ url_for('admin.login') }}" aria-label="Administrator login" title="Administrator login">
+          <i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>Admin</span>
+        </a>
+      {% endif %}
+    </div>
+  </nav>
+  <div class="hero-frame">
+    <div class="hero-stage" id="hero-slider" role="tabpanel" aria-roledescription="carousel" aria-label="Featured products">
+      {% if hero_products %}
+        {% for item in hero_products %}{{ hero_slide(item, loop.index0, hero_products|length) }}{% endfor %}
+      {% else %}
+        {% for item in demo_hero_slides %}{{ hero_slide(item, loop.index0, demo_hero_slides|length, true) }}{% endfor %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="hero-bottom-copy">
+    <p class="hero-tagline hero-entrance">Connecting Farmers Directly to Buyers</p>
+    {% if hero_products %}
+    <a class="hero-cta hero-entrance" data-hero-product-link href="{{ hero_products[0].details_url }}"><span data-hero-cta-label>View product</span><span aria-hidden="true">↗</span></a>
+    {% else %}
+    <a class="hero-cta hero-entrance" data-hero-product-link href="{{ url_for('auth.farmer_signup') }}"><span data-hero-cta-label>Join as Farmer</span><span aria-hidden="true">↗</span></a>
+    {% endif %}
+    <a class="hero-all-products hero-entrance" href="{{ url_for('products.marketplace') }}">Explore all products</a>
+  </div>
+  <a class="hero-scroll-hint hero-entrance" href="#featured-products"><span>Scroll to discover</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
+  <button class="hero-arrow hero-arrow-prev hero-entrance" type="button" aria-label="Previous produce" title="Previous produce"><span aria-hidden="true">←</span></button>
+  <button class="hero-arrow hero-arrow-next hero-entrance" type="button" aria-label="Next produce" title="Next produce"><span aria-hidden="true">→</span></button>
+</section>
+
+<template id="hero-slide-template">
+  <div class="hero-slide" data-produce-slide role="group" aria-roledescription="slide" aria-hidden="true">
+    <div class="hero-layer hero-layer-word" data-layer="word"><span class="hero-word" data-hero-word></span><div class="hero-product-meta" data-hero-meta></div></div>
+    <div class="hero-layer hero-layer-shadow" data-layer="shadow"><span class="hero-shadow hero-shadow-main"></span></div>
+    <div class="hero-layer hero-layer-hero" data-layer="hero"><div class="hero-piece hero-piece-main" data-hero-piece data-item-index="0"><div class="hero-art"></div></div></div>
+    <div class="hero-layer hero-layer-fruit" data-layer="fruit"></div>
+    <div class="hero-layer hero-layer-corner" data-layer="corner"></div>
+  </div>
+</template>
+<script type="application/json" id="hero-demo-slides">{{ demo_hero_slides|tojson }}</script>
+
+<section class="section section-products" id="featured-products">
+  <div class="container">
+    <div class="section-heading"><div><span class="eyebrow">From farms near you</span><h2>Good things, growing.</h2><p>Browse what farmers are bringing to market this week.</p></div><a class="text-link" href="{{ url_for('products.marketplace') }}">View all produce <span>↗</span></a></div>
+    <div class="product-grid">
+      {% for product in featured %}
+        <a class="product-card" href="{{ url_for('products.details', product_id=product.id) }}">
+          <div class="product-image">
+            {% if product.image %}<img src="{{ url_for('static', filename=product.image) }}" alt="{{ product.product_name }}" width="800" height="600" loading="lazy">{% else %}<div class="crop-placeholder crop-{{ loop.index }}"><span>{{ product.product_name[:1] }}</span></div>{% endif %}
+            <span class="image-label">{{ product.category }}</span>{% if product.is_demo %}<span class="sample-badge">SAMPLE · illustrative price</span>{% endif %}
+          </div>
+          <div class="product-card-info"><div><h3>{{ product.product_name }}</h3><span class="muted">{{ product.location }}</span></div><span class="price">₹{{ '%.0f'|format(product.price) }}<small> / {{ product.unit }}</small></span></div>
+          <div class="product-card-foot"><span>{{ product.quality }}</span><span>by {{ product.farmer.name }}</span></div>
+        </a>
+      {% else %}
+        <div class="empty-card"><span class="empty-icon">✳</span><h3>Your next favorite harvest is growing</h3><p>Product listings will appear here. Visit the marketplace to see what’s available.</p><a class="text-link" href="{{ url_for('products.marketplace') }}">Explore marketplace →</a></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section how-section" id="how-it-works">
+  <div class="container">
+    <div class="section-heading"><div><span class="eyebrow">Simple by nature</span><h2>Good food takes a<br>shorter route.</h2></div><p>We make it easier for growers and buyers to find each other, make a plan, and get produce moving.</p></div>
+    <div class="steps-grid">
+      <article class="step-card"><span class="step-number">01</span><div class="step-icon">⌂</div><h3>Farmers list their harvest</h3><p>Share what’s ready, how much you have, and what it takes to bring it to market.</p></article>
+      <article class="step-card"><span class="step-number">02</span><div class="step-icon">⌕</div><h3>Buyers find the right fit</h3><p>Explore produce by type, location, price, and the people who grew it.</p></article>
+      <article class="step-card"><span class="step-number">03</span><div class="step-icon">↗</div><h3>Connect directly</h3><p>Send a request, agree on the details, and build a relationship beyond one sale.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="ai-banner">
+  <div class="container ai-banner-inner"><div class="ai-orbit"><span>✳</span><i></i><i></i></div><div><span class="eyebrow">Thoughtful technology</span><h2>A second set of eyes<br>for every harvest.</h2><p>Optional image recognition can suggest what’s in a photo. It’s a helpful starting point—not a replacement for a farmer’s experience or a quality inspection.</p><a class="text-link light-link" href="{{ url_for('auth.farmer_signup') }}">See how it works <span>↗</span></a></div><div class="ai-side-note"><span class="ai-pill">AI ASSISTED</span><span>Human judgment<br>always comes first.</span></div></div>
+</section>
+
+<section class="section benefits-section">
+  <div class="container benefits-layout">
+    <div class="benefits-copy"><span class="eyebrow">A market with more meaning</span><h2>When the distance shrinks, <em>everyone grows.</em></h2><p>AgriConnect gives farmers a direct line to buyers and helps buyers make choices with more context and confidence.</p><a class="btn" href="{{ url_for('auth.role_select') }}">Find your place here <span>→</span></a></div>
+    <div class="benefit-list"><article><span>01</span><div><h3>Fairer connections</h3><p>Farmers set their asking price and connect with buyers without a marketplace commission.</p></div><b>↗</b></article><article><span>02</span><div><h3>More context, less guesswork</h3><p>See harvest details, available quantities, location, and who’s growing your food.</p></div><b>↗</b></article><article><span>03</span><div><h3>Local by design</h3><p>Discover supply close to home and make relationships that can grow season after season.</p></div><b>↗</b></article></div>
+  </div>
+</section>
+
+<section class="stats-strip"><div class="container stats-inner"><div><span class="stat-number">{{ farmer_count }}</span><span>farmers on the platform</span></div><div><span class="stat-number">{{ product_count }}</span><span>active listings</span></div><div><span class="stat-number">1:1</span><span>direct conversations</span></div><div class="stats-note">Live counts from the AgriConnect marketplace</div></div></section>
+
+<section class="section testimonials"><div class="container testimonial-inner"><div><span class="eyebrow">A shared harvest</span><h2>Good things grow<br>when we work together.</h2></div><blockquote><span class="quote-mark">“</span><p>Sample story: a local grower and buyer found a convenient way to discuss a harvest.</p><footer><span class="testimonial-avatar">D</span><span><b>Demo community member</b><small>Sample content · not a real testimonial</small></span></footer></blockquote></div></section>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/hero.js') }}" defer></script>
+{% endblock %}

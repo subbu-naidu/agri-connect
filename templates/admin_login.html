@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="description" content="Authorized administrator sign-in for the AgriConnect operations console.">
+  <title>Administrator sign in · AgriConnect</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="alternate icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
+</head>
+<body class="admin-login-body">
+  <main class="admin-login-layout">
+    <section class="admin-login-brand-panel">
+      <a class="admin-login-brand" href="{{ url_for('products.home') }}"><span class="admin-brand-mark"><i class="fa-solid fa-seedling" aria-hidden="true"></i></span> agri<span>connect</span></a>
+      <div class="admin-login-brand-copy">
+        <span class="admin-login-eyebrow"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> PLATFORM OPERATIONS</span>
+        <h1>Oversight for a more connected food system.</h1>
+        <p>Manage accounts, listings, and marketplace activity from one secure console.</p>
+        <div class="admin-login-markers"><span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Data-led</span><span><i class="fa-solid fa-lock" aria-hidden="true"></i> Restricted access</span></div>
+      </div>
+      <small class="admin-login-panel-footer">AgriConnect · Authorized personnel only</small>
+    </section>
+    <section class="admin-login-form-panel">
+      <div class="admin-login-card-wrap">
+        <a class="admin-login-back" href="{{ url_for('products.home') }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to AgriConnect</a>
+        <div class="admin-login-card">
+          <span class="admin-login-lock"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
+          <span class="admin-login-eyebrow">SECURE ADMINISTRATION</span>
+          <h2>Administrator sign in</h2>
+          <p>Use your authorized administrator credentials to continue.</p>
+          <div class="admin-login-flashes" aria-live="polite">{% for category, message in get_flashed_messages(with_categories=true) %}<div class="admin-login-flash admin-login-flash-{{ category }}" role="alert">{{ message }}</div>{% endfor %}</div>
+          <form method="post" data-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="admin-email">Email address</label>
+            <div class="admin-login-input"><i class="fa-regular fa-envelope" aria-hidden="true"></i><input id="admin-email" name="email" type="email" autocomplete="username" maxlength="254" required value="{{ request.form.get('email','') }}"></div>
+            <label for="admin-password">Password</label>
+            <div class="admin-login-input admin-password-input"><i class="fa-solid fa-lock" aria-hidden="true"></i><input id="admin-password" name="password" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></div>
+            <button class="admin-login-submit" type="submit" data-loading-label="Signing in…">Sign in to console <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          </form>
+          <div class="admin-authorized-notice"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>This area is for authorized administrators only. All access is subject to monitoring.</span></div>
+        </div>
+        <p class="admin-login-legal">No public administrator registration. Accounts are created by an authorized operator.</p>
+      </div>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+</body>
+</html>

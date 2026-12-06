@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Buyer sign up{% endblock %}
+{% block content %}
+<section class="auth-page role-auth-page buyer-auth-page">
+  <div class="auth-art">
+    <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=85" alt="Fresh produce ready to be sourced" width="1100" height="800">
+    <div>
+      <span class="eyebrow">A fresher way to source</span>
+      <h2>Source fresh produce directly from farmers.</h2>
+      <ul class="auth-benefits">
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i> Browse local produce listings</li>
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i> Send requests directly to farmers</li>
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i> Track each request from your dashboard</li>
+      </ul>
+    </div>
+  </div>
+  <div class="auth-main">
+    <form class="auth-card" method="post" data-loading-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <a class="back-link" href="{{ url_for('products.home') }}">← Home</a>
+      <span class="eyebrow">Buyer account</span>
+      <h1>Find your next source.</h1>
+      <p>Tell us a little about how you buy.</p>
+      <label>Full name<input name="name" autocomplete="name" required minlength="2" maxlength="100" value="{{ request.form.get('name','') }}"></label>
+      <div class="field-grid">
+        <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254" value="{{ request.form.get('email','') }}"></label>
+        <label>Mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" pattern="[0-9]{10}" minlength="10" maxlength="10" placeholder="10-digit number" required value="{{ request.form.get('phone','') }}"></label>
+      </div>
+      <label>Location<input name="location" autocomplete="address-level2" required minlength="2" maxlength="120" placeholder="Town or city, state" value="{{ request.form.get('location','') }}"></label>
+      <div class="field-grid">
+        <label>Buyer type <span class="field-optional">(optional)</span><select name="buyer_type"><option value="">Choose buyer type</option>{% for buyer_type in buyer_types %}<option value="{{ buyer_type }}" {% if request.form.get('buyer_type') == buyer_type %}selected{% endif %}>{{ buyer_type|title }}</option>{% endfor %}</select></label>
+        <label>Business name <span class="field-optional">(optional)</span><input name="business_name" maxlength="120" value="{{ request.form.get('business_name','') }}"></label>
+      </div>
+      <div class="field-grid">
+        <label>Password<span class="password-control"><input name="password" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span><small>At least 8 characters</small></label>
+        <label>Confirm password<span class="password-control"><input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="password-toggle" aria-label="Show confirm password" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span></label>
+      </div>
+      <button class="btn auth-submit" type="submit" data-loading-label="Creating account…">Create buyer account <span>→</span></button>
+      <div class="auth-bottom">Already have an account? <a href="{{ url_for('auth.buyer_login') }}">Buyer login</a></div>
+      <div class="auth-bottom">Growing produce? <a href="{{ url_for('auth.farmer_signup') }}">Farmer sign up</a></div>
+    </form>
+  </div>
+</section>
+{% endblock %}

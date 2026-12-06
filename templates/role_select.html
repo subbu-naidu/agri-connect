@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Choose your role{% endblock %}
+{% block content %}
+<section class="role-select-page">
+  <div class="container role-select-inner">
+    <span class="eyebrow">Welcome to AgriConnect</span>
+    <h1>How would you like to connect?</h1>
+    <p>Choose your account type to get the right tools and a tailored start.</p>
+    <div class="role-card-grid">
+      <article class="role-card farmer-role-card">
+        <span class="role-card-icon" aria-hidden="true"><i class="fa-solid fa-seedling"></i></span>
+        <span class="eyebrow">For growers</span>
+        <h2>I'm a farmer</h2>
+        <p>List produce, set your price, and deal directly with buyers.</p>
+        <div class="role-card-actions">
+          <a class="btn" href="{{ url_for('auth.farmer_login') }}">Farmer login <span>→</span></a>
+          <a class="text-link" href="{{ url_for('auth.farmer_signup') }}">Create farmer account</a>
+        </div>
+      </article>
+      <article class="role-card buyer-role-card">
+        <span class="role-card-icon" aria-hidden="true"><i class="fa-solid fa-basket-shopping"></i></span>
+        <span class="eyebrow">For buyers</span>
+        <h2>I'm a buyer</h2>
+        <p>Source fresh produce directly from farmers and send a request.</p>
+        <div class="role-card-actions">
+          <a class="btn" href="{{ url_for('auth.buyer_login') }}">Buyer login <span>→</span></a>
+          <a class="text-link" href="{{ url_for('auth.buyer_signup') }}">Create buyer account</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+{% endblock %}

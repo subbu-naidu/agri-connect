@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Farmer sign up{% endblock %}
+{% block content %}
+<section class="auth-page role-auth-page farmer-auth-page">
+  <div class="auth-art">
+    <img src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1100&q=85" alt="Rows of crops growing on a farm" width="1100" height="800">
+    <div>
+      <span class="eyebrow">Built around your harvest</span>
+      <h2>Grow your reach. Find your people.</h2>
+      <ul class="auth-benefits">
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i> List produce and set your price</li>
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i> Deal directly with buyers</li>
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i> Manage requests in one place</li>
+      </ul>
+    </div>
+  </div>
+  <div class="auth-main">
+    <form class="auth-card" method="post" data-loading-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <a class="back-link" href="{{ url_for('products.home') }}">← Home</a>
+      <span class="eyebrow">Farmer account</span>
+      <h1>Make your harvest visible.</h1>
+      <p>Set up your farm profile to start listing produce.</p>
+      <label>Full name<input name="name" autocomplete="name" required minlength="2" maxlength="100" value="{{ request.form.get('name','') }}"></label>
+      <div class="field-grid">
+        <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254" value="{{ request.form.get('email','') }}"></label>
+        <label>Mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" pattern="[0-9]{10}" minlength="10" maxlength="10" placeholder="10-digit number" required value="{{ request.form.get('phone','') }}"></label>
+      </div>
+      <label>Location<input name="location" autocomplete="address-level2" required minlength="2" maxlength="120" placeholder="Village or town, state" value="{{ request.form.get('location','') }}"></label>
+      <div class="field-grid">
+        <label>Farm size <span class="field-optional">(optional)</span><input name="farm_size" maxlength="50" placeholder="e.g. 3 acres" value="{{ request.form.get('farm_size','') }}"></label>
+        <label>Main crops <span class="field-optional">(optional)</span><input name="main_crops" maxlength="250" placeholder="e.g. onions, wheat" value="{{ request.form.get('main_crops','') }}"></label>
+      </div>
+      <div class="field-grid">
+        <label>Password<span class="password-control"><input name="password" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span><small>At least 8 characters</small></label>
+        <label>Confirm password<span class="password-control"><input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="password-toggle" aria-label="Show confirm password" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span></label>
+      </div>
+      <button class="btn auth-submit" type="submit" data-loading-label="Creating account…">Create farmer account <span>→</span></button>
+      <div class="auth-bottom">Already have an account? <a href="{{ url_for('auth.farmer_login') }}">Farmer login</a></div>
+      <div class="auth-bottom">Buying produce instead? <a href="{{ url_for('auth.buyer_signup') }}">Buyer sign up</a></div>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Profit & Loss{% endblock %}
+{% block content %}
+<section class="dashboard-wrap profit-loss-page"><div class="container">
+  <div class="dashboard-heading">
+    <div><span class="eyebrow">Private farm finances</span><h1>Profit &amp; Loss</h1><p>Your costs and profit are visible only to you. Sales are agreed offline, not payment receipts.</p></div>
+    <a class="btn btn-outline" href="{{ url_for('farmer.profit_loss_csv', period=report.period, category=report.category) }}"><i class="fa-solid fa-download" aria-hidden="true"></i> Export CSV</a>
+  </div>
+  <form class="profit-filter" method="get" action="{{ url_for('farmer.profit_loss') }}">
+    <label>Period<select name="period"><option value="month" {% if report.period == 'month' %}selected{% endif %}>This month</option><option value="3months" {% if report.period == '3months' %}selected{% endif %}>Last 3 months</option><option value="6months" {% if report.period == '6months' %}selected{% endif %}>Last 6 months</option><option value="all" {% if report.period == 'all' %}selected{% endif %}>All time</option></select></label>
+    <label>Category<select name="category"><option value="">All categories</option>{% for category in report.categories %}<option value="{{ category }}" {% if report.category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}</select></label>
+    <button class="btn btn-small" type="submit">Apply filters</button>
+  </form>
+
+  <section class="metric-grid profit-summary" aria-label="Profit and loss summary">
+    <article class="metric-card"><span class="metric-icon">₹</span><small>Known cost of goods sold</small><strong>₹{{ '%.2f'|format(report.cost_of_goods) }}</strong><span>For accepted units with saved costs</span></article>
+    <article class="metric-card"><span class="metric-icon">↗</span><small>Agreed sales value</small><strong>₹{{ '%.2f'|format(report.revenue) }}</strong><span>Payment arranged offline</span></article>
+    <article class="metric-card"><span class="metric-icon">{% if report.profit is none %}—{% elif report.profit >= 0 %}＋{% else %}−{% endif %}</span><small>Realised profit or loss</small><strong class="{% if report.profit is not none and report.profit < 0 %}profit-negative{% else %}profit-positive{% endif %}">{% if report.profit is none %}Cost data needed{% else %}₹{{ '%.2f'|format(report.profit) }}{% endif %}</strong><span>{% if report.has_unknown_cost %}Unavailable for some sales without cost data{% else %}Agreed sales value minus cost of goods sold{% endif %}</span></article>
+    <article class="metric-card"><span class="metric-icon">%</span><small>Realised margin</small><strong>{% if report.margin is none %}—{% else %}{{ '%.2f'|format(report.margin) }}%{% endif %}</strong><span>Realised profit ÷ agreed sales value</span></article>
+  </section>
+  {% if report.has_unknown_cost %}<p class="profit-data-warning"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Some accepted sales have no saved unit-cost snapshot. Their revenue is included, but total profit is withheld until costs are recorded.</p>{% endif %}
+  {% if report.best or report.worst %}<div class="profit-best-worst"><span>Best known result: {% if report.best %}<b>{{ report.best.product.product_name }}</b> (₹{{ '%.2f'|format(report.best.profit) }}){% else %}not available{% endif %}</span><span>Lowest known result: {% if report.worst %}<b>{{ report.worst.product.product_name }}</b> (₹{{ '%.2f'|format(report.worst.profit) }}){% else %}not available{% endif %}</span></div>{% endif %}
+
+  <section class="profit-chart-grid" aria-label="Profit and loss charts">
+    <article class="dashboard-panel profit-chart-card"><div class="panel-heading"><div><span class="eyebrow">By listing</span><h2>Realised profit or loss</h2></div></div><div class="profit-chart-wrap"><canvas id="farmer-product-profit-chart" aria-label="Realised profit or loss per product" role="img"></canvas><p class="profit-chart-empty" hidden>No accepted sales or cost data for this period.</p></div></article>
+    <article class="dashboard-panel profit-chart-card"><div class="panel-heading"><div><span class="eyebrow">By month</span><h2>Revenue vs cost</h2></div></div><div class="profit-chart-wrap"><canvas id="farmer-monthly-chart" aria-label="Monthly revenue, cost and realised profit" role="img"></canvas><p class="profit-chart-empty" hidden>No accepted sales for this period.</p></div></article>
+    <article class="dashboard-panel profit-chart-card"><div class="panel-heading"><div><span class="eyebrow">Itemized spending</span><h2>Cost breakdown</h2></div></div><div class="profit-chart-wrap profit-chart-doughnut"><canvas id="farmer-cost-chart" aria-label="Itemized costs by category" role="img"></canvas><p class="profit-chart-empty" hidden>No itemized costs have been recorded for this period.</p></div></article>
+    <article class="dashboard-panel profit-chart-card"><div class="panel-heading"><div><span class="eyebrow">Current prices</span><h2>Listed price vs break-even</h2></div></div><div class="profit-chart-wrap"><canvas id="farmer-price-chart" aria-label="Listed price compared with break-even price by product" role="img"></canvas><p class="profit-chart-empty" hidden>Add costs to compare listed and break-even prices.</p></div></article>
+  </section>
+
+  <section class="dashboard-panel profit-table-panel">
+    <div class="panel-heading"><div><span class="eyebrow">Your listings</span><h2>Product profitability</h2><p>Only accepted transactions count as sales.</p></div></div>
+    {% if report.rows %}<div class="profit-table-scroll"><table class="profit-table"><thead><tr><th>Product</th><th>Units sold</th><th>Agreed sales</th><th>Cost of goods</th><th>Realised profit/loss</th><th>Margin</th><th>Status</th></tr></thead><tbody>
+      {% for row in report.rows %}
+      <tr>
+        <td><b>{{ row.product.product_name }}</b><small>{{ row.product.category }} · Listed at ₹{{ '%.2f'|format(row.product.price) }}/{{ row.product.unit }}</small>
+          {% if row.break_even_price is not none %}<small>Break-even ₹{{ '%.2f'|format(row.break_even_price) }}{% if row.per_unit_profit is not none and row.per_unit_profit < 0 %} · You would lose ₹{{ '%.2f'|format(-row.per_unit_profit) }} per unit at this price{% endif %}</small>{% endif %}
+          {% if row.unsold_cost_value is not none %}<small>Unsold stock at cost ₹{{ '%.2f'|format(row.unsold_cost_value) }} · Potential profit ₹{{ '%.2f'|format(row.potential_profit) }} (not guaranteed)</small>{% endif %}
+          {% if row.product.reference_price %}<small>Manual reference ₹{{ '%.2f'|format(row.product.reference_price) }} · {{ row.product.reference_source }} · {{ row.product.reference_date.strftime('%b %d, %Y') }}</small>{% endif %}
+        </td>
+        <td>{{ '%.2f'|format(row.units_sold) }} {{ row.product.unit }}</td><td>₹{{ '%.2f'|format(row.revenue) }}</td>
+        <td>{% if row.product.cost_per_unit is none %}Add cost to see profit{% elif row.cost_of_goods is none %}Historical cost data unavailable{% else %}₹{{ '%.2f'|format(row.cost_of_goods) }}{% endif %}</td>
+        <td class="{% if row.profit is not none and row.profit < 0 %}profit-negative{% elif row.profit is not none %}profit-positive{% endif %}">{% if row.profit is none %}—{% else %}₹{{ '%.2f'|format(row.profit) }}{% endif %}</td>
+        <td>{% if row.margin is none %}—{% else %}{{ '%.2f'|format(row.margin) }}%{% endif %}</td>
+        <td><span class="profit-status profit-status-{{ row.status|lower|replace(' ', '-') }}">{{ row.status }}</span></td>
+      </tr>
+      <tr class="benchmark-row"><td colspan="7">
+        {% if row.benchmark.enough_data %}Compared with {{ row.benchmark.count }} other listings on AgriConnect: min ₹{{ '%.2f'|format(row.benchmark.minimum) }}, median ₹{{ '%.2f'|format(row.benchmark.median) }}, max ₹{{ '%.2f'|format(row.benchmark.maximum) }} per listing unit.
+        {% else %}Not enough platform data: {{ row.benchmark.count }} other comparable listing(s).{% endif %}
+        <a href="{{ url_for('farmer.edit_product', product_id=row.product.id) }}">Edit cost or reference →</a>
+      </td></tr>
+      {% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-inline"><span>₹</span><b>No listings in this filter</b><p>Add a listing or choose another category or period.</p></div>{% endif %}
+  </section>
+
+  <section class="dashboard-panel farmer-insights-panel">
+    <div class="panel-heading"><div><span class="eyebrow">Always-on calculations</span><h2>Deterministic insights</h2></div></div>
+    {% if report.insights.losses %}<p><b>Loss-making products:</b> {% for item in report.insights.losses %}{{ item.product }} (₹{{ '%.2f'|format(item.amount|abs) }} loss){% if not loop.last %}; {% endif %}{% endfor %}</p>{% else %}<p>No loss-making products with recorded cost data in this period.</p>{% endif %}
+    <p><b>Largest itemized cost category:</b> {{ report.insights.largest_cost_category|title if report.insights.largest_cost_category else 'Not enough itemized data yet' }}</p>
+    <p><b>Month-over-month profit change:</b> {% if report.insights.month_change is not none %}₹{{ '%.2f'|format(report.insights.month_change) }} · {{ report.insights.trend }}{% else %}Not enough data yet{% endif %}</p>
+    <p><b>Sell-through rate:</b> {% if report.sell_through is not none %}{{ '%.2f'|format(report.sell_through) }}% of original recorded batch quantity{% else %}Not enough quantity data yet{% endif %}</p>
+    <p><b>Stock without a sale in 30 days:</b> {% if report.insights.unsold_30_days %}{{ report.insights.unsold_30_days|join(', ') }}{% else %}None identified{% endif %}</p>
+    {% if report.insights.price_suggestions %}<p><b>Price suggestion, not a guarantee:</b> {% for item in report.insights.price_suggestions %}{{ item.product }} ₹{{ '%.2f'|format(item.low) }}–₹{{ '%.2f'|format(item.high) }}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% else %}<p><b>Price suggestions:</b> Not enough cost and platform listing data to calculate a range.</p>{% endif %}
+  </section>
+
+  <section class="dashboard-panel farmer-ai-panel">
+    <div class="panel-heading"><div><span class="eyebrow">Optional language model</span><h2>AI-generated insight, check before you act</h2></div></div>
+    {% if llm_summary %}<div class="farmer-ai-summary">{{ llm_summary }}</div>{% elif llm_enabled %}<p>Written insight is not available yet. Regenerate to request a short summary from aggregate numbers only.</p>{% else %}<p>Deterministic insights are available above. Set OPENAI_API_KEY to enable an optional written summary; no farmer name, email, phone, or location is sent.</p>{% endif %}
+    {% if llm_enabled %}<form method="post" action="{{ url_for('farmer.regenerate_profit_insights') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="period" value="{{ report.period }}"><input type="hidden" name="category" value="{{ report.category }}"><button class="btn btn-small btn-outline" type="submit">Regenerate</button></form>{% endif %}
+  </section>
+
+  <section class="dashboard-panel what-if-panel">
+    <div class="panel-heading"><div><span class="eyebrow">Scenario only</span><h2>What-if calculator</h2><p>Change listed price, unit cost, or unsold quantity; nothing is saved.</p></div></div>
+    <div class="what-if-fields">
+      <label>Product<select data-what-if-product><option value="">Choose product</option>{% for row in report.rows %}<option value="{{ row.product.id }}" data-price="{{ row.product.price }}" data-cost="{{ row.product.cost_per_unit if row.product.cost_per_unit is not none else '' }}" data-quantity="{{ row.product.quantity }}">{{ row.product.product_name }}</option>{% endfor %}</select></label>
+      <label>Price per unit (₹)<input type="number" step="0.01" data-what-if-price></label>
+      <label>Cost per unit (₹)<input type="number" step="0.0001" data-what-if-cost></label>
+      <label>Unsold quantity<input type="number" step="0.01" data-what-if-quantity></label>
+    </div>
+    <p data-what-if-result>Add cost and choose a product to calculate a scenario.</p>
+  </section>
+
+  <details class="profit-formula-note"><summary>How this is calculated</summary><p>Revenue realised = the sum of accepted transaction amounts; units sold = accepted transaction quantities. Cost of goods sold = units sold × the unit-cost snapshot recorded when the sale was accepted. Realised profit or loss = revenue realised − cost of goods sold. Profit per unit = listed price − current cost per unit; actual average selling price = accepted revenue ÷ accepted units. Margin = profit ÷ revenue; markup = profit ÷ cost. Unsold stock value at cost = remaining quantity × current cost per unit. Potential profit = remaining quantity × (listed price − cost per unit), potential only and not guaranteed. Itemized batch cost per unit = total itemized costs ÷ batch quantity; product cost is the weighted mean of fully costed batches. Accepted sales without saved cost snapshots are not assigned fabricated costs. Pending and rejected requests are excluded. Payments are arranged offline.</p></details>
+  <script type="application/json" id="farmer-finance-chart-data">{{ report.chart|tojson }}</script>
+</div></section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/farmer-finance.js') }}" defer></script>
+{% endblock %}

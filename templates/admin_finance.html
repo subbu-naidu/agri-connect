@@ -1,0 +1,84 @@
+{% extends "admin_base.html" %}
+{% block title %}Finance{% endblock %}
+{% block page_title %}Finance{% endblock %}
+{% block breadcrumb %}Finance{% endblock %}
+{% block content %}
+<div class="admin-page-intro">
+  <div><p class="admin-page-kicker">OFFLINE-PAYMENT MODEL</p><p class="admin-page-description">Agreed sales value is not a payment received. Commission is shown as due, not received.</p></div>
+  <a class="admin-btn admin-btn-secondary" href="{{ url_for('admin.platform_costs') }}"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Manage platform costs</a>
+</div>
+<form class="admin-card finance-filter" method="get" action="{{ url_for('admin.finance') }}">
+  <label>From<input type="date" name="start" value="{{ start }}"></label>
+  <label>To<input type="date" name="end" value="{{ end }}"></label>
+  <button class="admin-btn admin-btn-secondary" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i> Apply range</button>
+  <a class="admin-btn admin-btn-secondary" href="{{ url_for('admin.finance') }}">All time</a>
+  <a class="admin-btn admin-btn-secondary" href="{{ url_for('admin.finance_csv', start=start, end=end) }}"><i class="fa-solid fa-download" aria-hidden="true"></i> Export monthly CSV</a>
+</form>
+
+<section class="admin-kpi-grid finance-kpi-grid" aria-label="Selected period finance totals">
+  <article class="admin-kpi-card"><div class="admin-kpi-top"><span class="admin-kpi-icon admin-tone-slate"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i></span><span class="admin-kpi-label">Gross merchandise value</span></div><strong class="admin-kpi-value">₹{{ '%.2f'|format(report.selected_gmv) }}</strong><span class="admin-kpi-subtext">Accepted sales value · payment arranged offline</span></article>
+  <article class="admin-kpi-card"><div class="admin-kpi-top"><span class="admin-kpi-icon admin-tone-green"><i class="fa-solid fa-percent" aria-hidden="true"></i></span><span class="admin-kpi-label">Commission due (offline payment)</span></div><strong class="admin-kpi-value">₹{{ '%.2f'|format(report.selected_commission) }}</strong><span class="admin-kpi-subtext">Rate stored on each eligible transaction</span></article>
+  <article class="admin-kpi-card"><div class="admin-kpi-top"><span class="admin-kpi-icon admin-tone-amber"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span><span class="admin-kpi-label">Platform costs</span></div><strong class="admin-kpi-value">₹{{ '%.2f'|format(report.selected_costs) }}</strong><span class="admin-kpi-subtext">Admin-entered costs in this date range</span></article>
+  <article class="admin-kpi-card"><div class="admin-kpi-top"><span class="admin-kpi-icon {% if report.selected_net >= 0 %}admin-tone-green{% else %}admin-tone-red{% endif %}"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span><span class="admin-kpi-label">Net profit or loss</span></div><strong class="admin-kpi-value">₹{{ '%.2f'|format(report.selected_net) }}</strong><span class="admin-kpi-subtext">Commission due minus recorded costs</span></article>
+</section>
+{% if report.unpriced_transactions %}<p class="finance-warning"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> {{ report.unpriced_transactions }} historical accepted transaction(s) have no saved commission rate. Their commission is not backfilled or included.</p>{% endif %}
+
+<section class="admin-card finance-period-card">
+  <div class="admin-card-heading"><div><h2>Period comparison</h2><p>Real database values; no payment receipts are recorded.</p></div></div>
+  <div class="finance-period-grid">
+    {% for key, label in [('this_month','This month'),('last_month','Last month'),('last_six_months','Last 6 months'),('all_time','All time')] %}
+    {% set data = report.summary_periods[key] %}
+    <article><span>{{ label }}</span><b>GMV ₹{{ '%.2f'|format(data.gmv) }}</b><small>Commission due ₹{{ '%.2f'|format(data.commission) }}</small><small>Costs ₹{{ '%.2f'|format(data.costs) }}</small><strong class="{% if data.net >= 0 %}finance-positive{% else %}finance-negative{% endif %}">Net ₹{{ '%.2f'|format(data.net) }}</strong></article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="admin-chart-grid finance-chart-grid" aria-label="Finance charts">
+  <article class="admin-card admin-chart-card admin-chart-wide"><div class="admin-card-heading"><div><h2>Monthly GMV vs costs</h2><p>Accepted sales value and admin-recorded platform costs</p></div></div><div class="admin-chart-wrap"><canvas id="finance-gmv-chart" aria-label="Monthly gross merchandise value and costs" role="img"></canvas><p class="admin-chart-empty" hidden>No finance data in this range.</p></div></article>
+  <article class="admin-card admin-chart-card"><div class="admin-card-heading"><div><h2>Monthly net result</h2><p>Commission due minus platform costs</p></div></div><div class="admin-chart-wrap"><canvas id="finance-net-chart" aria-label="Monthly net profit or loss" role="img"></canvas><p class="admin-chart-empty" hidden>No finance data in this range.</p></div></article>
+  <article class="admin-card admin-chart-card"><div class="admin-card-heading"><div><h2>Cumulative net result</h2><p>Running total across the selected range</p></div></div><div class="admin-chart-wrap"><canvas id="finance-cumulative-chart" aria-label="Cumulative profit or loss" role="img"></canvas><p class="admin-chart-empty" hidden>No finance data in this range.</p></div></article>
+  <article class="admin-card admin-chart-card"><div class="admin-card-heading"><div><h2>Commission by category</h2><p>Categories with saved transaction rates</p></div></div><div class="admin-chart-wrap admin-chart-doughnut"><canvas id="finance-category-chart" aria-label="Commission due by product category" role="img"></canvas><p class="admin-chart-empty" hidden>No commission data in this range.</p></div></article>
+  <article class="admin-card admin-chart-card"><div class="admin-card-heading"><div><h2>Top farmers by sales value</h2><p>Accepted transaction values</p></div></div><div class="admin-chart-wrap"><canvas id="finance-farmer-chart" aria-label="Top farmers by accepted sales value" role="img"></canvas><p class="admin-chart-empty" hidden>No sales data in this range.</p></div></article>
+  <article class="admin-card admin-chart-card"><div class="admin-card-heading"><div><h2>Top products by sales value</h2><p>Accepted transaction values</p></div></div><div class="admin-chart-wrap"><canvas id="finance-product-chart" aria-label="Top products by accepted sales value" role="img"></canvas><p class="admin-chart-empty" hidden>No sales data in this range.</p></div></article>
+</section>
+
+<section class="admin-lower-grid finance-lower-grid">
+  <article class="admin-card finance-table-card">
+    <div class="admin-card-heading"><div><h2>Monthly finance table</h2><p>Net = commission due − recorded platform costs</p></div></div>
+    {% if report.monthly_rows %}
+    <div class="admin-table-scroll"><table class="admin-data-table"><thead><tr><th>Month</th><th>GMV</th><th>Commission due</th><th>Costs</th><th>Net result</th><th>Unpriced</th></tr></thead><tbody>
+      {% for row in report.monthly_rows %}<tr><td>{{ row.label }}</td><td>₹{{ '%.2f'|format(row.gmv) }}</td><td>₹{{ '%.2f'|format(row.commission) }}</td><td>₹{{ '%.2f'|format(row.costs) }}</td><td class="{% if row.net >= 0 %}finance-positive{% else %}finance-negative{% endif %}">₹{{ '%.2f'|format(row.net) }}</td><td>{{ row.unpriced }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="admin-empty-state"><span><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span><h2>No finance activity yet</h2><p>Accepted transactions and entered platform costs will appear here.</p></div>{% endif %}
+  </article>
+  <article class="admin-card finance-insights-card">
+    <div class="admin-card-heading"><div><h2>AI Insights</h2><p>Deterministic analysis · always available</p></div><span class="admin-demo-badge">Verified formulas</span></div>
+    <div class="finance-insights-list">
+      <p><b>Month-over-month net change:</b> {% if report.insights.month_over_month is not none %}{{ '%.2f'|format(report.insights.month_over_month) }}%{% else %}Not enough consecutive data yet{% endif %}</p>
+      <p><b>Three-month moving average:</b> {% if report.insights.moving_average is not none %}₹{{ '%.2f'|format(report.insights.moving_average) }}{% else %}Not enough data yet{% endif %}</p>
+      <p><b>Trend direction:</b> {{ report.insights.trend }}</p>
+      <p><b>Best / worst observed month:</b> {% if report.insights.best_month %}{{ report.insights.best_month.label }} / {{ report.insights.worst_month.label }}{% else %}Not enough data yet{% endif %}</p>
+      <p><b>Cost-to-commission ratio:</b> {% if report.insights.cost_to_commission is not none %}{{ '%.2f'|format(report.insights.cost_to_commission) }}%{% else %}Not available without commission due{% endif %}</p>
+      <p><b>Break-even:</b> {% if report.insights.break_even %}Average monthly costs ₹{{ '%.2f'|format(report.insights.break_even.average_monthly_costs) }}; {% if report.insights.break_even.transactions_needed is not none %}about {{ '%.2f'|format(report.insights.break_even.transactions_needed) }} average accepted transactions{% else %}transaction estimate unavailable{% endif %}{% else %}Not enough cost data yet{% endif %}</p>
+      {% if report.insights.forecast %}<p><b>Three-month linear estimate:</b> ₹{{ '%.2f'|format(report.insights.forecast[0]) }}, ₹{{ '%.2f'|format(report.insights.forecast[1]) }}, ₹{{ '%.2f'|format(report.insights.forecast[2]) }}<small>{{ report.insights.forecast_note }}</small></p>{% else %}<p><b>Forecast:</b> Not enough data yet</p>{% endif %}
+    </div>
+    <hr>
+    <h3 class="finance-ai-label">AI-generated insight, verify before acting</h3>
+    {% if llm_summary %}<div class="finance-ai-summary">{{ llm_summary }}</div>{% elif llm_enabled %}<p class="admin-page-description">The optional written summary will appear when generated.</p>{% else %}<p class="admin-page-description">Deterministic insights are active. Set OPENAI_API_KEY to enable an optional written summary; only aggregated figures are sent.</p>{% endif %}
+    {% if llm_enabled %}<form method="post" action="{{ url_for('admin.regenerate_finance_insights') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="start" value="{{ start }}"><input type="hidden" name="end" value="{{ end }}"><button class="admin-btn admin-btn-secondary" type="submit"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Regenerate</button></form>{% endif %}
+  </article>
+</section>
+
+<section class="admin-card finance-what-if">
+  <div class="admin-card-heading"><div><h2>What-if calculator</h2><p>Scenario only; does not change settings or historical transactions.</p></div></div>
+  <form method="get" action="{{ url_for('admin.finance') }}" class="finance-filter finance-what-if-form">
+    <input type="hidden" name="start" value="{{ start }}"><input type="hidden" name="end" value="{{ end }}">
+    <label>Commission rate (%)<input type="number" name="what_if_rate" min="0" max="100" step="0.01" value="{{ '%.2f'|format(report.what_if.rate) }}"></label>
+    <label>Assumed monthly costs (₹)<input type="number" name="what_if_costs" min="0" step="0.01" value="{{ '%.2f'|format(report.what_if.costs) }}"></label>
+    <button class="admin-btn admin-btn-secondary" type="submit">Calculate scenario</button>
+  </form>
+  <p class="finance-scenario-result">Projected monthly commission ₹{{ '%.2f'|format(report.what_if.commission) }} − costs ₹{{ '%.2f'|format(report.what_if.costs) }} = <b class="{% if report.what_if.net >= 0 %}finance-positive{% else %}finance-negative{% endif %}">₹{{ '%.2f'|format(report.what_if.net) }}</b></p>
+</section>
+<details class="admin-card finance-formula-note"><summary>How this is calculated</summary><p>Gross merchandise value (GMV) is the sum of accepted transaction amounts. Commission due is each transaction amount multiplied by the commission rate saved when it was accepted; legacy transactions without a saved rate are excluded from commission, not retroactively estimated. Net profit or loss = commission due − recorded platform costs. No payments are processed or reported as received. Forecasts are a simple linear regression over months with recorded activity and are estimates, not guarantees. What-if uses average monthly GMV in the selected range.</p></details>
+<script type="application/json" id="finance-chart-data">{{ report.chart|tojson }}</script>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Farmer dashboard{% endblock %}
+{% block content %}
+<section class="dashboard-wrap"><div class="container">
+  <div class="dashboard-heading"><div><span class="eyebrow">Your farm workspace</span><h1>Good morning, {{ current_user.name.split()[0] }}.</h1><p>Here’s what’s happening with your harvests.</p></div><a class="btn" href="{{ url_for('farmer.add_product') }}">＋ Add a listing</a></div>
+  <div class="metric-grid"><article class="metric-card"><span class="metric-icon">▧</span><small>Product listings</small><strong>{{ products|length }}</strong><span>all your listings</span></article><article class="metric-card"><span class="metric-icon">◉</span><small>Products in stock</small><strong>{{ active_products }}</strong><span>quantities shown per unit</span></article><article class="metric-card"><span class="metric-icon">◷</span><small>Pending requests</small><strong>{{ pending }}</strong><a href="{{ url_for('farmer.requests') }}">Review requests →</a></article><article class="metric-card"><span class="metric-icon">✓</span><small>Accepted requests</small><strong>{{ accepted }}</strong><span>awaiting offline arrangements</span></article></div>
+  <a class="profit-dashboard-card" href="{{ url_for('farmer.profit_loss') }}"><span class="profit-dashboard-icon">₹</span><span><b>Profit &amp; Loss</b><small>{% if profit_report.profit is none %}Add product costs to see realised profit.{% else %}Known realised profit: ₹{{ '%.2f'|format(profit_report.profit) }} · agreed sales arranged offline{% endif %}</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+  <div class="dashboard-columns">
+    <section class="dashboard-panel"><div class="panel-heading"><div><span class="eyebrow">Your produce</span><h2>Manage listings</h2></div><a class="text-link" href="{{ url_for('farmer.add_product') }}">Add new +</a></div>
+      {% for product in products %}
+      <article class="manage-row"><div class="mini-product-image">{% if product.image %}<img src="{{ url_for('static', filename=product.image) }}" alt="" width="64" height="64" loading="lazy">{% else %}<span>{{ product.product_name[:1] }}</span>{% endif %}</div><div class="manage-product"><b>{{ product.product_name }}{% if product.is_demo %} <span class="sample-text">SAMPLE · illustrative price</span>{% endif %}</b><small>{{ product.quantity }} {{ product.unit }} · ₹{{ '%.2f'|format(product.price) }} / {{ product.unit }}</small></div><span class="status-pill status-{{ product.status }}">{{ product.status|replace('_',' ') }}</span><a class="icon-link" title="Edit listing" href="{{ url_for('farmer.edit_product', product_id=product.id) }}">↗</a><form method="post" action="{{ url_for('farmer.delete_product', product_id=product.id) }}" onsubmit="return confirm('Delete this product listing?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-link danger-link" title="Delete listing" type="submit">×</button></form></article>
+      {% else %}<div class="empty-inline"><span>✳</span><b>Start with your first listing</b><p>Add a product to help buyers find what you’re growing.</p><a class="btn btn-small" href="{{ url_for('farmer.add_product') }}">Add a product</a></div>{% endfor %}
+    </section>
+    <section class="dashboard-panel"><div class="panel-heading"><div><span class="eyebrow">Latest activity</span><h2>Buyer requests</h2></div><a class="text-link" href="{{ url_for('farmer.requests') }}">See all →</a></div>
+      {% for purchase in requests %}
+      <article class="activity-row"><span class="activity-avatar">{{ purchase.buyer.name[:1] }}</span><div class="activity-copy"><b>{{ purchase.buyer.name }} <small>requested {{ purchase.product.product_name }}</small></b><span>{{ purchase.requested_quantity }} {{ purchase.product.unit }} · ₹{{ '%.2f'|format(purchase.total_price) }}</span></div><span class="status-pill status-{{ purchase.request_status }}">{{ purchase.request_status }}</span></article>
+      {% else %}<div class="empty-inline"><span>◷</span><b>No requests yet</b><p>Buyer requests will show up here.</p></div>{% endfor %}
+      <div class="transactions-mini"><h3>Recent accepted sales</h3>{% for transaction in transactions %}<div><span>{{ transaction.request.product.product_name }} · {{ transaction.buyer.name }}</span><b>₹{{ '%.2f'|format(transaction.amount) }}</b></div>{% else %}<p>No transactions yet. Accepted requests appear here.</p>{% endfor %}<small>Arrangements and payment happen directly between buyer and farmer.</small></div>
+    </section>
+  </div>
+  <section class="dashboard-panel chart-panel"><div class="panel-heading"><div><span class="eyebrow">A quick overview</span><h2>Product performance</h2></div></div><div class="chart-wrap"><canvas id="product-chart" aria-label="Available quantity by product" role="img"></canvas></div></section>
+</div></section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const canvas = document.getElementById("product-chart");
+  if (!canvas || typeof Chart === "undefined") return;
+  new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels: {{ products|map(attribute='product_name')|list|tojson }},
+      datasets: [{ label: "Available quantity", data: {{ products|map(attribute='quantity')|list|tojson }}, backgroundColor: "#7fa071", borderRadius: 4, maxBarThickness: 42 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: "#edf0eb" } }, x: { grid: { display: false } } } }
+  });
+});
+</script>
+{% endblock %}

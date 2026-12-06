@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ product.product_name }} · Produce{% endblock %}
+{% block content %}
+<section class="section detail-section"><div class="container">
+  <a class="back-link" href="{{ url_for('products.marketplace') }}">← Back to marketplace</a>
+  <div class="detail-grid">
+    <div class="detail-photo">{% if product.image %}<img src="{{ url_for('static', filename=product.image) }}" alt="{{ product.product_name }}" width="1200" height="900" loading="lazy">{% else %}<div class="crop-placeholder crop-1"><span>{{ product.product_name[:1] }}</span></div>{% endif %}<span class="image-label">{{ product.category }}</span></div>
+    <div class="detail-copy"><span class="eyebrow">{{ product.location }}</span><h1>{{ product.product_name }}</h1>{% if product.is_demo %}<p class="sample-notice">SAMPLE LISTING · This fictional price is illustrative, not a market rate.</p>{% endif %}<div class="detail-price">₹{{ '%.2f'|format(product.price) }} <small>/ {{ product.unit }}</small></div><p>{{ product.description or "A fresh listing from a local grower." }}</p><div class="detail-facts"><div><small>Available</small><b>{{ product.quantity }} {{ product.unit }}</b></div><div><small>Farmer grade</small><b>{{ product.quality }}</b></div><div><small>Listed</small><b>{{ product.created_at.strftime('%d %b %Y') }}</b></div></div>
+      <a class="farmer-link" href="{{ url_for('products.farmer_profile', user_id=product.farmer.id) }}"><span class="farmer-avatar">{{ product.farmer.name[:1] }}</span><span><small>Grown by</small><b>{{ product.farmer.name }}</b><small>{{ product.farmer.location }}</small></span><span class="farmer-arrow">↗</span></a>
+      {% if product.status != 'available' or product.quantity <= 0 %}
+        <div class="notice-box">This listing is sold out and cannot accept new requests.</div>
+      {% elif current_user and current_user.role == 'buyer' %}
+        <form class="request-box" method="post" action="{{ url_for('buyer.request_product', product_id=product.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="quantity">How much would you like?</label><div class="request-input"><input id="quantity" name="quantity" type="number" min="0.01" max="{{ product.quantity }}" step="0.01" required><span>{{ product.unit }}</span><button class="btn" type="submit">Send request <span>→</span></button></div><small>Final total is based on the quantity requested. No payment is processed here.</small></form>
+      {% elif not current_user %}
+        <a class="btn detail-cta" href="{{ url_for('auth.buyer_login') }}">Buyer login to request produce <span>→</span></a>
+      {% else %}
+        <div class="notice-box">You’re signed in as a farmer. Buyers can send a purchase request for this listing.</div>
+      {% endif %}
+    </div>
+  </div>
+</div></section>
+{% endblock %}

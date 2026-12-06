@@ -1,0 +1,37 @@
+{% extends "admin_base.html" %}
+{% block title %}User details{% endblock %}
+{% block page_title %}User details{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('admin.users') }}">Users</a><i class="fa-solid fa-chevron-right" aria-hidden="true"></i> Account #{{ account.id }}{% endblock %}
+{% block content %}
+<div class="admin-detail-toolbar"><a class="admin-text-link" href="{{ url_for('admin.users') }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to users</a>
+  {% if not account.is_deleted and account.id != current_user.id %}
+    <div class="admin-detail-actions">
+      <button class="admin-btn admin-btn-secondary" type="button" data-confirm-action="{{ url_for('admin.toggle_user_active', user_id=account.id) }}" data-confirm-title="{% if account.is_active %}Deactivate account?{% else %}Reactivate account?{% endif %}" data-confirm-message="{% if account.is_active %}{{ account.name }} will be unable to sign in until reactivated.{% else %}{{ account.name }} will be able to sign in again.{% endif %}" data-confirm-label="{% if account.is_active %}Deactivate account{% else %}Reactivate account{% endif %}" data-confirm-tone="{% if account.is_active %}danger{% else %}primary{% endif %}"><i class="fa-solid {% if account.is_active %}fa-user-slash{% else %}fa-user-check{% endif %}" aria-hidden="true"></i> {% if account.is_active %}Deactivate{% else %}Reactivate{% endif %}</button>
+      <button class="admin-btn admin-btn-danger" type="button" data-confirm-action="{{ url_for('admin.delete_user', user_id=account.id) }}" data-confirm-title="Delete account?" data-confirm-message="Personal details will be erased and the account disabled. Historical requests and transactions are retained; the account's product listings are removed." data-confirm-label="Delete account" data-confirm-tone="danger"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Delete</button>
+    </div>
+  {% endif %}
+</div>
+<section class="admin-detail-header admin-card">
+  <span class="admin-avatar admin-avatar-large">{{ account.name[:1]|upper }}</span>
+  <div><p class="admin-page-kicker">ACCOUNT #{{ account.id }}</p><h2>{{ account.name }}</h2><span class="admin-role-pill admin-role-{{ account.role }}">{{ account.role|title }}</span>
+    {% if account.is_deleted %}<span class="admin-status-badge admin-status-slate">Deleted</span>{% elif account.is_active %}<span class="admin-status-badge admin-status-green">Active</span>{% else %}<span class="admin-status-badge admin-status-red">Deactivated</span>{% endif %}
+  </div>
+</section>
+<section class="admin-detail-grid">
+  <article class="admin-card admin-detail-card"><div class="admin-card-heading"><div><h2>Profile information</h2><p>Account details stored on the platform</p></div></div>
+    <dl class="admin-definition-list">
+      <div><dt>Email</dt><dd>{{ account.email }}</dd></div><div><dt>Mobile</dt><dd>{{ account.phone }}</dd></div><div><dt>Location</dt><dd>{{ account.location }}</dd></div><div><dt>Joined</dt><dd>{{ account.created_at.strftime('%b %d, %Y at %H:%M') }}</dd></div>
+      {% if account.role == 'farmer' %}<div><dt>Farm size</dt><dd>{{ account.farm_size or 'Not provided' }}</dd></div><div><dt>Main crops</dt><dd>{{ account.main_crops or 'Not provided' }}</dd></div>{% endif %}
+      {% if account.role == 'buyer' %}<div><dt>Buyer type</dt><dd>{{ account.buyer_type|title if account.buyer_type else 'Not provided' }}</dd></div><div><dt>Business name</dt><dd>{{ account.business_name or 'Not provided' }}</dd></div>{% endif %}
+    </dl>
+  </article>
+  <article class="admin-card admin-detail-card"><div class="admin-card-heading"><div><h2>Marketplace records</h2><p>Associated activity</p></div></div>
+    <div class="admin-record-metrics">
+      <div><span>Product listings</span><strong>{{ account.products|length }}</strong></div>
+      <div><span>Buyer requests</span><strong>{{ account.buyer_requests|length }}</strong></div>
+      <div><span>AI analyses</span><strong>{{ account.ai_analyses|length }}</strong></div>
+    </div>
+    {% if account.is_deleted %}<p class="admin-compliance-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> This account was deleted. Personal details have been replaced while related historical records are retained.</p>{% endif %}
+  </article>
+</section>
+{% endblock %}

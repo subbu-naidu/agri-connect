@@ -1,0 +1,59 @@
+{% extends "admin_base.html" %}
+{% block title %}Overview{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+{% block content %}
+<div class="admin-page-intro">
+  <div><p class="admin-page-kicker">PLATFORM HEALTH</p><p class="admin-page-description">A real-time summary of marketplace accounts, listings, and activity.</p></div>
+  <span class="admin-updated-label"><i class="fa-regular fa-clock" aria-hidden="true"></i> Current database totals</span>
+</div>
+<section class="admin-kpi-grid" aria-label="Platform statistics">
+  {% set kpis = [
+    ('users', 'Total users', stats.users, 'fa-users', 'Accounts on the platform', 'slate'),
+    ('farmers', 'Farmers', stats.farmers, 'fa-seedling', 'Registered grower accounts', 'green'),
+    ('buyers', 'Buyers', stats.buyers, 'fa-basket-shopping', 'Registered buyer accounts', 'gold'),
+    ('products', 'Products', stats.products, 'fa-boxes-stacked', 'All marketplace listings', 'slate'),
+    ('pending', 'Pending requests', stats.pending, 'fa-hourglass-half', 'Awaiting farmer response', 'amber'),
+    ('value', 'Accepted deal value', '₹' ~ ('%.2f'|format(stats.accepted_value)), 'fa-indian-rupee-sign', stats.accepted_transactions ~ ' accepted transactions', 'green'),
+    ('analyses', 'AI analyses', stats.analyses, 'fa-wand-magic-sparkles', 'Image analysis records', 'gold')
+  ] %}
+  {% for key, label, value, icon, subtext, tone in kpis %}
+    <article class="admin-kpi-card">
+      <div class="admin-kpi-top"><span class="admin-kpi-icon admin-tone-{{ tone }}"><i class="fa-solid {{ icon }}" aria-hidden="true"></i></span><span class="admin-kpi-label">{{ label }}</span></div>
+      <strong class="admin-kpi-value">{{ value }}</strong><span class="admin-kpi-subtext">{{ subtext }}</span>
+    </article>
+  {% endfor %}
+</section>
+<section class="admin-chart-grid" aria-label="Marketplace charts">
+  <article class="admin-card admin-chart-card admin-chart-wide">
+    <div class="admin-card-heading"><div><h2>Signups over time</h2><p>New accounts by day · last 14 days</p></div><span class="admin-heading-icon"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span></div>
+    <div class="admin-chart-wrap"><canvas id="signup-chart" aria-label="New user signups over the last 14 days" role="img"></canvas><p class="admin-chart-empty" hidden>No signup data for this period.</p></div>
+    <script type="application/json" id="signup-chart-data">{{ signup_chart|tojson }}</script>
+  </article>
+  <article class="admin-card admin-chart-card">
+    <div class="admin-card-heading"><div><h2>Requests by status</h2><p>Current request distribution</p></div><span class="admin-heading-icon"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i></span></div>
+    <div class="admin-chart-wrap admin-chart-doughnut"><canvas id="request-chart" aria-label="Purchase requests by status" role="img"></canvas><p class="admin-chart-empty" hidden>No purchase requests have been recorded.</p></div>
+    <script type="application/json" id="request-chart-data">{{ request_chart|tojson }}</script>
+  </article>
+  <article class="admin-card admin-chart-card">
+    <div class="admin-card-heading"><div><h2>Products by category</h2><p>Listings grouped by category</p></div><span class="admin-heading-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span></div>
+    <div class="admin-chart-wrap"><canvas id="product-chart" aria-label="Products grouped by category" role="img"></canvas><p class="admin-chart-empty" hidden>No product listings are available.</p></div>
+    <script type="application/json" id="product-chart-data">{{ product_chart|tojson }}</script>
+  </article>
+</section>
+<section class="admin-lower-grid">
+  <article class="admin-card admin-activity-card">
+    <div class="admin-card-heading"><div><h2>Recent activity</h2><p>Latest platform events from the database</p></div><a class="admin-text-link" href="{{ url_for('admin.activity') }}">View activity <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></div>
+    {% if activity %}
+      <ul class="admin-activity-list">{% for event in activity %}<li><span class="admin-activity-icon"><i class="fa-solid {{ event.icon }}" aria-hidden="true"></i></span><span class="admin-activity-copy"><b>{{ event.title }}</b><small>{{ event.detail }}</small></span><time class="admin-relative-time" datetime="{{ event.created_at.isoformat() }}">{{ event.created_at.strftime('%b %d, %H:%M') }}</time></li>{% endfor %}</ul>
+    {% else %}
+      <div class="admin-empty-inline"><i class="fa-regular fa-circle-check" aria-hidden="true"></i><span>No activity has been recorded yet.</span></div>
+    {% endif %}
+  </article>
+  <article class="admin-card admin-attention-card">
+    <div class="admin-card-heading"><div><h2>Needs attention</h2><p>Items requiring administrator awareness</p></div><span class="admin-heading-icon admin-attention-icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span></div>
+    <a class="admin-attention-row" href="{{ url_for('admin.requests') }}"><span class="admin-attention-symbol admin-status-amber"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span><span><b>Pending purchase requests</b><small>Requests awaiting a farmer response</small></span><strong>{{ stats.pending }}</strong></a>
+    <a class="admin-attention-row" href="{{ url_for('admin.users', q='') }}"><span class="admin-attention-symbol admin-status-red"><i class="fa-solid fa-user-slash" aria-hidden="true"></i></span><span><b>Deactivated accounts</b><small>Accounts currently unable to sign in</small></span><strong>{{ stats.deactivated }}</strong></a>
+  </article>
+</section>
+{% endblock %}

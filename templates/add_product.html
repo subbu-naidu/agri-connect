@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit listing' if product else 'Add a listing' }}{% endblock %}
+{% block content %}
+<section class="form-page"><div class="container form-layout">
+  <div class="form-intro"><a class="back-link" href="{{ url_for('farmer.dashboard') }}">← Dashboard</a><span class="eyebrow">Make your harvest visible</span><h1>{{ 'Update your listing.' if product else 'What are you growing?' }}</h1><p>Give buyers the details they need to understand your produce and make a request.</p>{% if not product %}<a class="text-link ai-start-link" href="{{ url_for('farmer.ai_analysis') }}">✳ Start with AI image analysis →</a>{% endif %}<div class="form-tip"><span>✳</span><div><b>A note on AI suggestions</b><p>Photo recognition is a general model and may not recognize crops. Review suggestions; you must manually confirm the final quality grade.</p></div></div>
+    <aside class="listing-hero-preview" data-listing-hero-preview aria-live="polite">
+      <span class="eyebrow">Hero slider preview</span>
+      <div class="listing-preview-art" data-category="{{ product.category|lower if product else request.form.get('category', 'other')|lower }}">
+        {% if product and (product.cutout_image or product.image) %}
+        <img class="{{ 'is-cutout' if product.cutout_image else 'is-original' }}" data-preview-image src="{{ url_for('static', filename=product.cutout_image or product.image) }}" alt="{{ product.product_name }}" width="800" height="600" loading="lazy">
+        {% else %}
+        <span class="listing-preview-placeholder" data-preview-placeholder aria-hidden="true">AgriConnect</span>
+        <img data-preview-image alt="" width="800" height="600" hidden>
+        {% endif %}
+      </div>
+      <h2 data-preview-name>{{ product.product_name if product else 'Your product name' }}</h2>
+      <p data-preview-meta>{% if product %}₹{{ '%.2f'|format(product.price) }}/{{ product.unit }} · {{ '%.2f'|format(product.quantity) }} {{ product.unit }} · {{ product.location }}{% else %}Price, quantity, and location will appear here.{% endif %}</p>
+      <small data-preview-note>{% if product and product.cutout_image %}Saved transparent cut-out{% elif product and product.image %}Original product photo{% else %}Category illustration appears when no photo is added{% endif %}</small>
+      <p class="cost-live-preview" data-cost-profit-preview>Add cost to see profit.</p>
+      <strong class="cost-live-warning" data-cost-warning hidden></strong>
+    </aside>
+  </div>
+  <form class="app-form product-form" method="post" enctype="multipart/form-data" data-product-cost-form data-existing-product="{{ 'true' if product else 'false' }}" data-cost-quantity="{{ cost_batch.quantity if cost_batch else (product.original_quantity if product else request.form.get('quantity', '0')) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if analysis %}<input type="hidden" name="analysis_id" value="{{ analysis.id }}">{% endif %}
+    <div class="form-section-title"><span>01</span><div><b>Product details</b><small>Tell buyers about your harvest</small></div></div>
+    <label>Product name<input id="product-name" name="product_name" required maxlength="100" placeholder="e.g. Red onions" value="{{ product.product_name if product else request.form.get('product_name', request.args.get('product_name', analysis.detected_class if analysis and analysis.detected_class else '')) }}"><div id="ai-suggestion" class="field-hint">{% if analysis and analysis.detected_class %}AI suggestion: {{ analysis.detected_class }} · please confirm or correct.{% endif %}</div></label>
+    <div class="field-grid"><label>Category<select id="product-category" name="category" required><option value="">Choose category</option>{% for category in categories %}<option value="{{ category }}" {% if (product and product.category == category) or (not product and request.form.get('category', request.args.get('category', suggested_category)) == category) %}selected{% endif %}>{{ category }}</option>{% endfor %}</select></label><label>Farmer-confirmed quality<select name="quality" required><option value="">Choose grade</option>{% for quality in qualities %}<option value="{{ quality }}" {% if (product and product.quality == quality) or (not product and request.form.get('quality') == quality) %}selected{% endif %}>{{ quality }}</option>{% endfor %}</select></label></div>
+    {% if analysis %}<div class="notice-box quality-review-box">Review the image analysis, then select and confirm your own quality grade below. AI or color analysis never decides the grade.</div>{% endif %}
+    <label class="quality-confirm"><span><input name="quality_confirmed" type="checkbox" value="yes" required {% if request.form.get('quality_confirmed') == 'yes' %}checked{% endif %}> I reviewed the produce and confirm the quality grade I selected.</span></label>
+    <label>Product image <span class="label-soft">JPEG, PNG or WebP · 5 MB max</span>{% if analysis %}<small>Analyzed image is attached. Choose another image only to replace it and run analysis again.</small>{% endif %}<input id="product-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" {% if not product and not analysis %}required{% endif %}></label>
+    <div id="image-preview-wrap" class="image-preview-wrap" hidden><img id="image-preview" alt="Selected produce preview" width="600" height="600"><div id="image-analysis" class="image-analysis">Select an image to preview AI assistance.</div></div>
+    <div class="form-section-title section-spaced"><span>02</span><div><b>Price and availability</b><small>Set your terms clearly</small></div></div>
+    <div class="field-grid"><label>Available quantity<input id="product-quantity" name="quantity" type="number" min="0" max="1000000000" step="0.01" required value="{{ product.quantity if product else '' }}"></label><label>Unit<select id="product-unit" name="unit" required><option value="">Choose unit</option>{% for unit in units %}<option value="{{ unit }}" {% if (product and product.unit == unit) or (not product and request.form.get('unit') == unit) %}selected{% endif %}>{{ unit }}</option>{% endfor %}</select></label></div>
+    <label>Price per unit (₹)<input id="product-price" name="price" type="number" min="0.01" max="1000000000" step="0.01" required value="{{ product.price if product else request.form.get('price', '') }}"></label>
+    <label>Location<input id="product-location" name="location" maxlength="120" required placeholder="Village, district, state" value="{{ product.location if product else request.form.get('location', current_user.location) }}"></label>
+    <label>Optional target margin (%)<input id="product-target-margin" name="target_margin_percent" type="number" min="0" max="99.99" step="0.01" value="{{ product.target_margin_percent if product and product.target_margin_percent is not none else request.form.get('target_margin_percent', '') }}"><small>Used only for the target break-even price calculation.</small></label>
+    <details class="product-cost-details" open>
+      <summary>Costs <span>(optional · private to you)</span></summary>
+      <p>For a new listing, these are the initial batch costs. On edit, this updates the latest recorded batch. Costs are never shown to buyers or in public listings.</p>
+      <label>Cost method<select id="cost-method" name="cost_method"><option value="simple" {% if (cost_batch and cost_batch.cost_method == 'simple') or (not cost_batch and request.form.get('cost_method', 'simple') == 'simple') %}selected{% endif %}>Simple cost per unit</option><option value="itemized" {% if (cost_batch and cost_batch.cost_method == 'itemized') or (not cost_batch and request.form.get('cost_method') == 'itemized') %}selected{% endif %}>Itemized costs for this batch</option></select></label>
+      <div data-simple-cost><label>Cost per unit (₹)<input id="cost-per-unit" name="cost_per_unit" type="number" min="0" max="1000000000" step="0.0001" value="{% if cost_batch and cost_batch.cost_method == 'simple' %}{{ cost_batch.cost_per_unit if cost_batch.cost_per_unit is not none else '' }}{% elif product and product.cost_method == 'simple' %}{{ product.cost_per_unit if product.cost_per_unit is not none else '' }}{% else %}{{ request.form.get('cost_per_unit', '') }}{% endif %}"></label></div>
+      <div data-itemized-costs hidden>
+        <div class="cost-entry-rows" data-cost-rows>
+          {% if cost_batch and cost_batch.cost_method == 'itemized' and cost_batch.itemized_costs %}
+            {% for entry in cost_batch.itemized_costs %}<div class="cost-entry-row"><select name="cost_category" aria-label="Cost category">{% for category in cost_categories %}<option value="{{ category }}" {% if entry.category == category %}selected{% endif %}>{{ category|title }}</option>{% endfor %}</select><input name="cost_amount" type="number" min="0.01" step="0.01" max="1000000000" value="{{ entry.amount }}" aria-label="Cost amount in rupees"><input name="cost_item_note" type="text" maxlength="300" value="{{ entry.note }}" placeholder="Optional note" aria-label="Cost note"><button class="cost-row-remove" type="button" aria-label="Remove itemized cost">×</button></div>{% endfor %}
+          {% else %}<div class="cost-entry-row"><select name="cost_category" aria-label="Cost category"><option value="">Category</option>{% for category in cost_categories %}<option value="{{ category }}">{{ category|title }}</option>{% endfor %}</select><input name="cost_amount" type="number" min="0.01" step="0.01" max="1000000000" aria-label="Cost amount in rupees"><input name="cost_item_note" type="text" maxlength="300" placeholder="Optional note" aria-label="Cost note"><button class="cost-row-remove" type="button" aria-label="Remove itemized cost">×</button></div>{% endif %}
+        </div>
+        <button class="btn btn-small btn-outline" type="button" data-add-cost-row>Add itemized cost</button>
+      </div>
+      <label>Cost notes<textarea name="cost_notes" rows="2" maxlength="1000" placeholder="Optional notes about this batch">{{ cost_batch.cost_notes if cost_batch else (product.cost_notes if product else request.form.get('cost_notes', '')) }}</textarea></label>
+    </details>
+    <div class="cost-live-preview" aria-live="polite">
+      <span data-cost-profit-preview>Add cost to see profit.</span>
+      <strong data-cost-warning hidden></strong>
+    </div>
+    <details class="manual-reference-details">
+      <summary>Manual market reference <span>(optional; platform data is shown separately)</span></summary>
+      <p>Enter a government or mandi reference only if you have a source and date. AgriConnect does not fetch external market prices.</p>
+      <div class="field-grid"><label>Reference price (₹)<input name="reference_price" type="number" min="0.01" step="0.01" value="{{ product.reference_price if product and product.reference_price is not none else request.form.get('reference_price', '') }}"></label><label>Source<input name="reference_source" maxlength="160" value="{{ product.reference_source if product and product.reference_source else request.form.get('reference_source', '') }}" placeholder="Source name"></label></div>
+      <label>Reference date<input name="reference_date" type="date" value="{{ product.reference_date.isoformat() if product and product.reference_date else request.form.get('reference_date', '') }}"></label>
+    </details>
+    <label>Description <span class="label-soft">Optional</span><textarea name="description" rows="4" maxlength="2000" placeholder="Harvest date, packing, or anything else buyers should know">{{ product.description if product else '' }}</textarea></label>
+    <div class="form-actions"><a class="btn btn-outline" href="{{ url_for('farmer.dashboard') }}">Cancel</a><button class="btn" type="submit">{{ 'Save changes' if product else 'Publish listing' }} <span>→</span></button></div>
+  </form>
+  {% if product %}
+  <form class="app-form restock-form" method="post" action="{{ url_for('farmer.restock_product', product_id=product.id) }}" data-product-cost-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-section-title"><span>+</span><div><b>Restock batch</b><small>Added stock is recorded separately from previous batches</small></div></div>
+    <label>Quantity to add<input name="restock_quantity" type="number" min="0.01" max="1000000000" step="0.01" required></label>
+    <label>Cost method<select name="cost_method" data-cost-method><option value="simple">Simple cost per unit</option><option value="itemized">Itemized costs for this batch</option></select></label>
+    <div data-simple-cost><label>Cost per unit (₹)<input name="cost_per_unit" type="number" min="0" max="1000000000" step="0.0001"></label></div>
+    <div data-itemized-costs hidden><div class="cost-entry-rows" data-cost-rows><div class="cost-entry-row"><select name="cost_category" aria-label="Cost category"><option value="">Category</option>{% for category in cost_categories %}<option value="{{ category }}">{{ category|title }}</option>{% endfor %}</select><input name="cost_amount" type="number" min="0.01" step="0.01" max="1000000000" aria-label="Cost amount in rupees"><input name="cost_item_note" type="text" maxlength="300" placeholder="Optional note" aria-label="Cost note"><button class="cost-row-remove" type="button" aria-label="Remove itemized cost">×</button></div></div><button class="btn btn-small btn-outline" type="button" data-add-cost-row>Add itemized cost</button></div>
+    <label>Cost notes<textarea name="cost_notes" rows="2" maxlength="1000"></textarea></label>
+    <button class="btn" type="submit">Record restock batch</button>
+  </form>
+  {% endif %}
+</div></section>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/product-cost-form.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/listing-preview.js') }}" defer></script>
+{% endblock %}
