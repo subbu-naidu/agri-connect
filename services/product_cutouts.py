@@ -3,7 +3,6 @@ from io import BytesIO
 from pathlib import Path
 import uuid
 
-import numpy as np
 from PIL import Image
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -112,11 +111,12 @@ def _as_rgba_image(result):
     if isinstance(result, bytes):
         with Image.open(BytesIO(result)) as decoded:
             return decoded.convert("RGBA")
-    if isinstance(result, np.ndarray):
-        result = Image.fromarray(result)
     if isinstance(result, Image.Image):
         return result.convert("RGBA")
-    raise TypeError("background remover returned an unsupported image type")
+    try:
+        return Image.fromarray(result).convert("RGBA")
+    except (TypeError, ValueError) as error:
+        raise TypeError("background remover returned an unsupported image type") from error
 
 
 def _encode_cutout(image):

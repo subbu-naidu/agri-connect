@@ -1,0 +1,2 @@
+# Optional local or dedicated inference-service dependency. Do not install on Vercel.
+ultralytics==8.4.226

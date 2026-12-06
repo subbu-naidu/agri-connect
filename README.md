@@ -1,6 +1,6 @@
 # AgriConnect
 
-AgriConnect is a Flask and SQLite marketplace demo that helps farmers publish produce listings and buyers send direct purchase requests. Farmers can use optional YOLO/OpenCV assistance to review product photos; model suggestions never replace a farmer's review.
+AgriConnect is a Flask and SQLite marketplace demo that helps farmers publish produce listings and buyers send direct purchase requests. Farmers can use optional YOLO assistance to review product photos; model suggestions never replace a farmer's review.
 
 ## Features
 
@@ -8,16 +8,16 @@ AgriConnect is a Flask and SQLite marketplace demo that helps farmers publish pr
 - Product creation, image upload, editing, search, filters, price comparisons, pagination, farmer profiles, and product details.
 - Purchase requests with stock checks. Farmer acceptance updates stock atomically and records one transaction. Payment is not handled by this demo.
 - Notifications for new farmer requests and buyer request decisions, with unread counts.
-- Optional YOLO object detection, OpenCV annotations/crops, and experimental dark/brown pixel indicators.
+- Optional YOLO object detection, Pillow annotations/crops, and experimental dark/brown pixel indicators.
 - A separate quality-classifier interface for Fresh, Damaged, and Rotten. Without trained weights it returns DEMO MODE with no prediction; farmers select and manually confirm the listing grade.
 - CSRF-protected forms, hashed passwords, image content and extension validation, dimension and request-size limits, and unique generated upload names.
 
 ## Install and run
 
-Python 3.10+ and pip are required. From the project folder in PowerShell:
+Python 3.12 and pip are required. From the project folder in PowerShell:
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
@@ -26,10 +26,10 @@ flask --app app seed-demo
 flask --app app run --debug
 ```
 
-Or install the vision packages directly:
+For local YOLO inference or training only (do not install this on Vercel):
 
 ```powershell
-pip install ultralytics opencv-python-headless numpy pillow
+pip install -r requirements-ml.txt
 ```
 
 Open `http://127.0.0.1:5000`. The app creates `instance/agriconnect.db` automatically. `seed-demo` creates clearly labelled fictional sample accounts, produce, requests, costs, and analysis activity; all sample prices are illustrative and are not real market rates. It is safe to run repeatedly. Use `flask --app app seed-demo --reset` to rebuild only rows explicitly marked as sample data. The command refuses to remove sample listings that have real, non-sample activity attached. It does not create or download produce photos.
@@ -143,7 +143,7 @@ The adapter accepts only those three class labels and returns the model confiden
 
 - General pretrained YOLO is not an agricultural classifier and may miss crops, detect the wrong object, or return an unsupported class. Confidence is not a guarantee of correctness.
 - Quality results are DEMO MODE until a separately trained and validated model is configured. Do not use this demo for food-safety decisions.
-- OpenCV dark- and brown-pixel percentages are experimental image indicators only. They do not measure freshness, damage, ripeness, or safety and are never converted into a Fresh/Damaged/Rotten prediction.
+- Pillow-based dark- and brown-pixel percentages are experimental image indicators only. They do not measure freshness, damage, ripeness, or safety and are never converted into a Fresh/Damaged/Rotten prediction.
 - Models need suitable, representative agricultural data and validation for the crops, image conditions, and communities where they will be used.
 - Payment, shipping, identity verification, and email/push delivery are not implemented. Accepted purchase requests are not paid transactions.
 - The demo testimonial is explicitly labelled sample content and must be replaced only with a verified, consented testimonial.
@@ -170,9 +170,10 @@ The script writes 2048×2048 transparent WebP sheets and their alpha-crop coordi
 
 ## Tests
 
-Install dependencies, then run:
+Install the runtime and development dependencies, then run:
 
 ```powershell
+pip install -r requirements-dev.txt
 pytest -q
 ```
 
@@ -187,6 +188,14 @@ The tests cover authentication and role guards, oversell and duplicate-acceptanc
 - Uploads are limited to 5 MB and 8000×8000 pixels. User uploads and processed images live under `static/uploads` and `static/processed`; use protected/object storage for a production deployment.
 - The application performs additive SQLite schema migrations for user status/profile fields, AI analysis ownership/source/mode fields, notification read timestamps, farmer-cost fields, and sale-time finance snapshots.
 
+## Vercel deployment
+
+The root `app.py` exports `app = create_app()` and is a supported Python WSGI entrypoint. `vercel.json` excludes tests, tools, datasets, model weights, caches, virtual environments, the local SQLite database, and generated uploads; it intentionally keeps `templates/` and `static/`, which the Flask UI needs.
+
+Set `SECRET_KEY` and a persistent PostgreSQL `DATABASE_URL` in Vercel. The included `psycopg[binary]` driver supports PostgreSQL URLs such as `postgresql+psycopg://...`. Do not rely on the bundled SQLite database or serverless local disk for persistent data; use object storage for user uploads in production.
+
+Vercel installs only the lightweight runtime requirements. Local detection/quality model inference is therefore unavailable in the Vercel function and falls back to manual identification/grade confirmation. To retain those features, call a separate inference service (for example on Railway, Render, or Hugging Face Spaces) over HTTPS; keep its model weights and Ultralytics/PyTorch dependencies out of this deployment.
+
 ## Project layout
 
 ```text
@@ -195,7 +204,7 @@ config.py               Environment-based configuration
 models.py               SQLAlchemy models
 routes/                 Authentication, marketplace, dashboards, requests, AI
 services/               Shared finance calculations and AI-summary helpers
-vision/                 YOLO detection, OpenCV processing, quality adapter
+vision/                 YOLO detection, Pillow image processing, quality adapter
 templates/              Responsive Jinja pages
 static/css/style.css    Public-site visual system and responsive layout
 static/css/admin.css    Isolated administrator-console visual system

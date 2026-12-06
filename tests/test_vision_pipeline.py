@@ -1,9 +1,8 @@
 from io import BytesIO
 from types import SimpleNamespace
 
-import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 from werkzeug.datastructures import FileStorage
 
 from models import AIAnalysis, Product, db
@@ -228,37 +227,25 @@ def test_quality_classifier_falls_back_when_ultralytics_is_missing(monkeypatch, 
     assert "Manual quality inspection" in result["warning"]
 
 
-def test_opencv_resizes_converts_color_and_writes_annotated_crop(tmp_path, monkeypatch):
-    import cv2
-
-    calls = []
-    original_cvt_color = cv2.cvtColor
-
-    def track_conversion(source, code):
-        calls.append(code)
-        return original_cvt_color(source, code)
-
-    monkeypatch.setattr(cv2, "cvtColor", track_conversion)
+def test_image_processing_resizes_and_writes_annotated_crop(tmp_path):
     source = tmp_path / "source.png"
     output = tmp_path / "processed" / "annotated.jpg"
-    rgb = np.zeros((1600, 2400, 3), dtype=np.uint8)
-    rgb[:, :1200] = (70, 40, 20)
-    rgb[:, 1200:] = (0, 0, 0)
-    Image.fromarray(rgb, mode="RGB").save(source)
+    image = Image.new("RGB", (2400, 1600), (0, 0, 0))
+    ImageDraw.Draw(image).rectangle((0, 0, 1199, 1599), fill=(70, 40, 20))
+    image.save(source)
 
     visual = process_image(
         source, output,
         boxes=[{"xyxy": [100, 100, 900, 900], "label": "Apple"}],
     )
     assert output.is_file()
-    assert cv2.COLOR_BGR2RGB in calls
-    assert cv2.COLOR_RGB2HSV in calls
     assert visual["dark_pixel_percent"] > 0
     assert visual["brown_pixel_percent"] > 0
     assert "Experimental visual indicator only" in visual["note"]
     crop = output.parent / visual["crops"][0]
     assert crop.is_file()
-    assert max(cv2.imread(str(output)).shape[:2]) <= 1280
+    with Image.open(output) as processed:
+        assert max(processed.size) <= 1280
 
 
 def test_upload_analysis_is_linked_to_product_after_manual_confirmation(
