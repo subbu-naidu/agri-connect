@@ -1,0 +1,4 @@
+-r requirements.txt
+numpy==2.2.6
+ultralytics==8.4.226
+opencv-python-headless==4.14.0.94

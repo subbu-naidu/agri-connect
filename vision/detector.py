@@ -181,6 +181,7 @@ def detect_objects(image_path):
         "suggestions": suggestions,
         "class_counts": class_counts,
         "boxes": supported_boxes,
+        "recognition_available": True,
         "message": (
             "Possible produce suggestions from an object-detection model. "
             "It may not identify every crop; confirm or correct the name and category."
@@ -211,6 +212,7 @@ def _unsupported_result(confidence, reason=None):
         "suggestions": [],
         "class_counts": {},
         "boxes": [],
+        "recognition_available": True,
         "message": message,
     }
 
@@ -223,5 +225,6 @@ def _unavailable_result(message):
         "suggestions": [],
         "class_counts": {},
         "boxes": [],
+        "recognition_available": False,
         "message": message,
     }

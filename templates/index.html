@@ -217,7 +217,7 @@
       {% for product in featured %}
         <a class="product-card" href="{{ url_for('products.details', product_id=product.id) }}">
           <div class="product-image">
-            {% if product.image %}<img src="{{ url_for('static', filename=product.image) }}" alt="{{ product.product_name }}" width="800" height="600" loading="lazy">{% else %}<div class="crop-placeholder crop-{{ loop.index }}"><span>{{ product.product_name[:1] }}</span></div>{% endif %}
+            {% if product.image %}<img src="{{ image_url(product.image) }}" alt="{{ product.product_name }}" width="800" height="600" loading="lazy">{% else %}<div class="crop-placeholder crop-{{ loop.index }}"><span>{{ product.product_name[:1] }}</span></div>{% endif %}
             <span class="image-label">{{ product.category }}</span>{% if product.is_demo %}<span class="sample-badge">SAMPLE · illustrative price</span>{% endif %}
           </div>
           <div class="product-card-info"><div><h3>{{ product.product_name }}</h3><span class="muted">{{ product.location }}</span></div><span class="price">₹{{ '%.0f'|format(product.price) }}<small> / {{ product.unit }}</small></span></div>

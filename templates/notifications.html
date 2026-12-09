@@ -9,7 +9,7 @@
   <div class="dashboard-panel">
     {% for item in notifications %}
       <article class="request-row">
-        <div class="request-product-image">{% if item.product.image %}<img src="{{ url_for('static', filename=item.product.image) }}" alt="" width="64" height="64" loading="lazy">{% else %}<span>{{ item.product.product_name[:1] }}</span>{% endif %}</div>
+        <div class="request-product-image">{% if item.product.image %}<img src="{{ image_url(item.product.image) }}" alt="" width="64" height="64" loading="lazy">{% else %}<span>{{ item.product.product_name[:1] }}</span>{% endif %}</div>
         <div class="request-main">
           {% if role == 'farmer' %}
             <b>New request for {{ item.product.product_name }}</b>

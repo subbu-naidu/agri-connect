@@ -71,6 +71,7 @@
       <div class="flash flash-{{ category }}">{{ message }}<button aria-label="Dismiss notification" onclick="this.parentElement.remove()">×</button></div>
     {% endfor %}
   </div>
+  {% if deployment_notice %}<div class="container"><p class="notice-box deployment-notice" role="status">{{ deployment_notice }}</p></div>{% endif %}
   {% block content %}{% endblock %}
 </main>
 <footer class="site-footer">

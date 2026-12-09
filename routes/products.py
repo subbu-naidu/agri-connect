@@ -4,6 +4,7 @@ from flask import Blueprint, abort, g, jsonify, render_template, request, url_fo
 from sqlalchemy import or_
 
 from models import Product, PurchaseRequest, User
+from services.image_storage import image_url
 
 
 products_bp = Blueprint("products", __name__)
@@ -46,11 +47,8 @@ def _hero_product_payload(product):
         "unit": product.unit,
         "quantity": product.quantity,
         "location": product.location,
-        "image_url": url_for("static", filename=product.image) if product.image else None,
-        "cutout_url": (
-            url_for("static", filename=product.cutout_image)
-            if product.cutout_image else None
-        ),
+        "image_url": image_url(product.image),
+        "cutout_url": image_url(product.cutout_image),
         "farmer_name": product.farmer.name,
         "is_demo": product.is_demo,
         "details_url": url_for("products.details", product_id=product.id),

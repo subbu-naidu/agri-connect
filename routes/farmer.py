@@ -214,7 +214,7 @@ def add_product():
                 )
             except RuntimeError as exc:
                 current_app.logger.error("Computer vision is unavailable: %s", exc)
-                flash("Image analysis is unavailable because its dependencies are missing.", "error")
+                flash("The image could not be saved to the configured storage. Check its settings and try again.", "error")
                 return redirect(url_for("farmer.add_product"))
             except OSError:
                 current_app.logger.exception("Unable to process product image")
@@ -316,8 +316,8 @@ def edit_product(product_id):
                     )
                 except RuntimeError as exc:
                     db.session.rollback()
-                    current_app.logger.error("Computer vision is unavailable: %s", exc)
-                    flash("Image analysis is unavailable because its dependencies are missing.", "error")
+                    current_app.logger.error("Image storage or remote analysis is unavailable: %s", exc)
+                    flash("The image could not be saved or analyzed. Check storage and AI service settings, then try again.", "error")
                     return redirect(url_for("farmer.edit_product", product_id=product.id))
                 except OSError:
                     db.session.rollback()

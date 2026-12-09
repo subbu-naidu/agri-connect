@@ -21,16 +21,18 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-$env:AGRICONNECT_SECRET_KEY = (python -c "import secrets; print(secrets.token_hex(32))")
+$env:SECRET_KEY = (python -c "import secrets; print(secrets.token_hex(32))")
 flask --app app seed-demo
 flask --app app run --debug
 ```
 
-For local YOLO inference or training only (do not install this on Vercel):
+For full local YOLO inference (do not install this on the Vercel web app):
 
 ```powershell
-pip install -r requirements-ml.txt
+pip install -r requirements-ai.txt
 ```
+
+`requirements.txt` contains only the light web runtime. AI libraries are imported lazily; without Ultralytics, the web app and manual listing workflow still work.
 
 Open `http://127.0.0.1:5000`. The app creates `instance/agriconnect.db` automatically. `seed-demo` creates clearly labelled fictional sample accounts, produce, requests, costs, and analysis activity; all sample prices are illustrative and are not real market rates. It is safe to run repeatedly. Use `flask --app app seed-demo --reset` to rebuild only rows explicitly marked as sample data. The command refuses to remove sample listings that have real, non-sample activity attached. It does not create or download produce photos.
 
@@ -179,32 +181,70 @@ pytest -q
 
 The tests cover authentication and role guards, oversell and duplicate-acceptance handling, image validation and size limits, detector/quality fallbacks, image processing, finance calculations and privacy, CSRF-protected finance changes, exports, and linking a reviewed analysis to a saved product.
 
-## Configuration and production notes
+## Configuration and storage notes
 
-- Set `SECRET_KEY` (or the legacy `AGRICONNECT_SECRET_KEY`) to a long random secret. If omitted, sessions expire when the app restarts.
+- Set `SECRET_KEY` (or the legacy `AGRICONNECT_SECRET_KEY`) to a long random secret. Local development generates a temporary key if omitted; Vercel requires a configured stable value.
 - Administrator creation is CLI-only; no `ADMIN_INVITE_CODE` is required or accepted.
-- `DATABASE_URL` can override the default SQLite URI. SQLite is intended for local demos; use a concurrency-ready database for deployment.
+- `DATABASE_URL` can override the default SQLite URI. `postgres://` and `postgresql://` are normalized to the installed `psycopg` driver. SQLite is intended for local demos; use a persistent PostgreSQL service for deployment.
 - Set `COOKIE_SECURE=1` behind HTTPS and run under a production WSGI server.
-- Uploads are limited to 5 MB and 8000×8000 pixels. User uploads and processed images live under `static/uploads` and `static/processed`; use protected/object storage for a production deployment.
+- Uploads are limited to 5 MB and 8000×8000 pixels, resized to at most 1600 px, and saved as optimized JPEG. Locally they live under `static/uploads` and `static/processed`. Set `CLOUDINARY_URL` to store originals, annotations, and crops in Cloudinary; otherwise production uploads use temporary storage.
 - The application performs additive SQLite schema migrations for user status/profile fields, AI analysis ownership/source/mode fields, notification read timestamps, farmer-cost fields, and sale-time finance snapshots.
 
-## Vercel deployment
+## Deployment
 
-The root `app.py` exports `app = create_app()` and is a supported Python WSGI entrypoint. `vercel.json` excludes tests, tools, datasets, model weights, caches, virtual environments, the local SQLite database, and generated uploads; it intentionally keeps `templates/` and `static/`, which the Flask UI needs.
+### Full local app and AI
 
-Set `SECRET_KEY` and a persistent PostgreSQL `DATABASE_URL` in Vercel. The included `psycopg[binary]` driver supports PostgreSQL URLs such as `postgresql+psycopg://...`. Do not rely on the bundled SQLite database or serverless local disk for persistent data; use object storage for user uploads in production.
+Install `requirements-ai.txt` and run the app with `flask --app app run`. The COCO default model may be downloaded by Ultralytics on first use; set `DETECTOR_BACKEND` and `MODEL_PATH` to select YOLO-World or your custom weights. Keep weights outside the repository. Quality prediction remains in clearly labeled demo mode until `QUALITY_MODEL_PATH` points to a trained classifier; farmers always confirm the name and grade.
 
-Vercel installs only the lightweight runtime requirements. Local detection/quality model inference is therefore unavailable in the Vercel function and falls back to manual identification/grade confirmation. To retain those features, call a separate inference service (for example on Railway, Render, or Hugging Face Spaces) over HTTPS; keep its model weights and Ultralytics/PyTorch dependencies out of this deployment.
+### Vercel web app
+
+The root `app.py` exports `app = create_app()` and is a supported Python 3.12 Flask entrypoint; Vercel routes requests to that app. The Vercel build copies UI assets from `static/` into `public/static/` for CDN serving, while the function excludes those source assets. `requirements.txt` intentionally excludes Ultralytics, PyTorch, Torchvision, and OpenCV, so this is a light web function. `.vercelignore` and `vercel.json` exclude tests, tools, datasets, weights, caches, virtual environments, local databases, and generated uploads.
+
+Set these Vercel environment variables:
+
+- `SECRET_KEY`: stable, randomly generated secret (required).
+- `DATABASE_URL`: persistent PostgreSQL connection string from Neon or Supabase; the `psycopg` driver is included. Run `flask --app app seed-demo` against that database if you want sample content.
+- `CLOUDINARY_URL`: recommended for durable user images. Without it, files go under `/tmp` and are temporary.
+- Optional `AI_SERVICE_URL`, `AI_SERVICE_SECRET`, and `AI_SERVICE_TIMEOUT` (1–120 seconds; defaults to 8 seconds on Vercel): connect the light app to the separate inference service below.
+- Optional `AI_ENABLED`: override AI availability; by default it is enabled only when local Ultralytics is importable or `AI_SERVICE_URL` is set.
+
+If `DATABASE_URL` is absent, the app uses `/tmp/agriconnect.db` and displays a visible warning that demo data resets between serverless instances. `/tmp` is not persistent or shared between function instances. Without `CLOUDINARY_URL`, image uploads and annotations are also temporary. AI is disabled on the web function unless `AI_SERVICE_URL` is configured; users can still upload product photos and publish listings by entering details manually. The serverless function does not download model weights or write runtime files into the project directory.
+
+### Optional separate AI inference service
+
+Deploy `ai_service.app:app` from the repository root using `ai_service/requirements.txt` on Render, Railway, or Hugging Face Spaces. Set `AI_SERVICE_SECRET` on both services; on the Vercel app also set `AI_SERVICE_URL` to the service's HTTPS base URL. The client sends an authenticated image request with a bounded timeout. If remote inference is down, the app falls back to local AI if installed; otherwise it returns manual-entry guidance. Keep model weights and PyTorch on this service, not in the Vercel function. See [ai_service/README.md](ai_service/README.md).
+
+### Render alternative
+
+For a single service with local inference, deploy the repository on Render using:
+
+- Build command: `pip install -r requirements-ai.txt`
+- Start command: `gunicorn app:app`
+- Environment: `SECRET_KEY`, persistent PostgreSQL `DATABASE_URL`, and `CLOUDINARY_URL` for durable images.
+
+Use `pip install -r requirements.txt` instead if you want a smaller web-only service; without the optional inference libraries it supports manual product image uploads and listings, not local recognition. Render persistent disks or an external database/object store are needed for durable data. Ensure the host has enough memory/disk for CPU PyTorch and configured model weights; this dependency set is intentionally absent from Vercel.
+
+### Platform feature summary
+
+| Platform/configuration | Marketplace, auth, database | Durable images | AI recognition |
+|---|---|---|---|
+| Local, `requirements.txt` | Yes; SQLite by default | Local filesystem | Manual entry |
+| Local, `requirements-ai.txt` | Yes; SQLite by default | Local filesystem | Local Ultralytics, if model is available |
+| Vercel, PostgreSQL + Cloudinary | Yes | Cloudinary | Remote service only; manual fallback |
+| Vercel without database/storage vars | Works as a temporary demo | `/tmp`, resets | Manual entry |
+| Render, AI requirements + persistent services | Yes | Cloudinary or configured persistent storage | Local CPU inference, subject to host capacity |
 
 ## Project layout
 
 ```text
 app.py                  Flask app factory, routes, CLI, SQLite migration
+build.py                Copy static assets into Vercel's public directory
 config.py               Environment-based configuration
 models.py               SQLAlchemy models
 routes/                 Authentication, marketplace, dashboards, requests, AI
 services/               Shared finance calculations and AI-summary helpers
 vision/                 YOLO detection, Pillow image processing, quality adapter
+ai_service/             Optional authenticated remote-inference service
 templates/              Responsive Jinja pages
 static/css/style.css    Public-site visual system and responsive layout
 static/css/admin.css    Isolated administrator-console visual system

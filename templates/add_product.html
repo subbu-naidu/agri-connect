@@ -7,7 +7,7 @@
       <span class="eyebrow">Hero slider preview</span>
       <div class="listing-preview-art" data-category="{{ product.category|lower if product else request.form.get('category', 'other')|lower }}">
         {% if product and (product.cutout_image or product.image) %}
-        <img class="{{ 'is-cutout' if product.cutout_image else 'is-original' }}" data-preview-image src="{{ url_for('static', filename=product.cutout_image or product.image) }}" alt="{{ product.product_name }}" width="800" height="600" loading="lazy">
+        <img class="{{ 'is-cutout' if product.cutout_image else 'is-original' }}" data-preview-image src="{{ image_url(product.cutout_image or product.image) }}" alt="{{ product.product_name }}" width="800" height="600" loading="lazy">
         {% else %}
         <span class="listing-preview-placeholder" data-preview-placeholder aria-hidden="true">AgriConnect</span>
         <img data-preview-image alt="" width="800" height="600" hidden>

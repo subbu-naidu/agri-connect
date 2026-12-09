@@ -10,6 +10,7 @@ from flask_wtf.csrf import CSRFError, CSRFProtect
 from sqlalchemy.exc import IntegrityError
 
 from config import Config, DEMO_CONTACT
+from services.image_storage import image_url, storage_bp
 from models import (
     AIAnalysis, PlatformSetting, Product, ProductCosts, ProductStockAddition,
     PurchaseRequest, Transaction, User, db,
@@ -97,10 +98,12 @@ DEMO_REQUESTS = (
 
 
 def create_app(test_config=None):
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder=Config.STATIC_FOLDER)
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
+    if app.config.get("IS_VERCEL") and not app.config.get("SECRET_KEY"):
+        raise RuntimeError("Set SECRET_KEY in the Vercel project environment variables.")
     if not app.config.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = secrets.token_hex(32)
         app.logger.warning(
@@ -122,6 +125,7 @@ def create_app(test_config=None):
     app.register_blueprint(ai_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(notifications_bp)
+    app.register_blueprint(storage_bp)
 
     @app.before_request
     def load_user():
@@ -163,6 +167,9 @@ def create_app(test_config=None):
                 user and user.role == "admin" and User.query.filter_by(is_demo=True).first()
             ),
             "demo_contact": DEMO_CONTACT,
+            "image_url": image_url,
+            "deployment_notice": _deployment_notice(app.config),
+            "ai_enabled": app.config.get("AI_ENABLED", False),
             "page_description": page_descriptions.get(
                 endpoint,
                 "AgriConnect connects farmers and buyers through produce listings and direct purchase requests.",
@@ -406,7 +413,12 @@ def create_app(test_config=None):
         click.echo(f"Administrator account created for {email}.")
 
     with app.app_context():
-        db.create_all()
+        if app.config["SQLALCHEMY_DATABASE_URI"].startswith("postgresql"):
+            with db.engine.begin() as connection:
+                connection.execute(text("SELECT pg_advisory_xact_lock(756294018721)"))
+                db.metadata.create_all(bind=connection)
+        else:
+            db.create_all()
         if app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite:"):
             _migrate_sqlite_additive_columns()
         if PlatformSetting.query.first() is None:
@@ -414,6 +426,15 @@ def create_app(test_config=None):
             db.session.commit()
 
     return app
+
+
+def _deployment_notice(config):
+    notices = []
+    if config.get("DATABASE_TEMPORARY"):
+        notices.append("Demo data resets between serverless instances; configure DATABASE_URL for persistent storage.")
+    if config.get("TEMP_FILE_STORAGE"):
+        notices.append("Uploaded images are temporary on this server.")
+    return " ".join(notices)
 
 
 def _migrate_sqlite_additive_columns():

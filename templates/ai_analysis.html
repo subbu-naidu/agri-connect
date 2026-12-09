@@ -3,7 +3,7 @@
 {% block content %}
 <section class="form-page"><div class="container ai-page">
   <div class="dashboard-heading">
-    <div><a class="back-link" href="{{ url_for('farmer.dashboard') }}">← Dashboard</a><span class="eyebrow">Optional computer-vision assistance</span><h1>Review a produce image.</h1><p>Detection is a suggestion, not a crop guarantee. Your judgment remains the final word.</p></div>
+    <div><a class="back-link" href="{{ url_for('farmer.dashboard') }}">← Dashboard</a><span class="eyebrow">Optional computer-vision assistance</span><h1>Review a produce image.</h1><p>Detection is a suggestion, not a crop guarantee. Your judgment remains the final word.</p><span class="status-pill {% if ai_enabled %}status-available{% else %}status-pending{% endif %}">{% if ai_enabled %}AI recognition configured{% else %}Manual entry mode · AI unavailable{% endif %}</span>{% if not ai_enabled %}<p>AI recognition is not available on this server, enter details manually. Image uploads and listings still work.</p>{% endif %}</div>
     <a class="btn btn-outline" href="{{ url_for('farmer.add_product') }}">Skip to listing →</a>
   </div>
   <form class="ai-upload-form" method="post" enctype="multipart/form-data">
@@ -16,7 +16,7 @@
   <section class="analysis-results" aria-live="polite">
     <div class="analysis-image-card">
       <div class="analysis-image-heading"><span class="eyebrow">Processed image preview</span><span class="ai-pill-light">IMAGE ANALYSIS</span></div>
-      <img class="analysis-main-image" src="{{ url_for('static', filename=result.analysis.analysis_image) }}" alt="Image annotated with detected object boxes" width="1280" height="1280" loading="lazy">
+      <img class="analysis-main-image" src="{{ image_url(result.analysis.analysis_image) }}" alt="Image annotated with detected object boxes" width="1280" height="1280" loading="lazy">
       <p class="analysis-caption">Bounding boxes appear only when a supported product is detected above the confidence threshold.</p>
     </div>
     <div class="analysis-detail-card">
@@ -44,7 +44,7 @@
         <small>{{ result.visual.note }}</small>
       </div>
       {% if result.visual.crops %}
-        <div class="crop-previews"><b>Detected-object crops</b><div>{% for crop in result.visual.crops %}<img src="{{ url_for('static', filename='processed/' ~ crop) }}" alt="Cropped detected object {{ loop.index }}" width="160" height="140" loading="lazy">{% endfor %}</div></div>
+        <div class="crop-previews"><b>Detected-object crops</b><div>{% for crop in result.visual.crops %}<img src="{{ image_url(crop) }}" alt="Cropped detected object {{ loop.index }}" width="160" height="140" loading="lazy">{% endfor %}</div></div>
       {% endif %}
       <form class="confirm-analysis-form" method="get" action="{{ url_for('farmer.add_product') }}">
         <input type="hidden" name="analysis_id" value="{{ result.analysis.id }}">

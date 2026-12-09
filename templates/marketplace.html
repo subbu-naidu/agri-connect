@@ -15,7 +15,7 @@
   <div class="product-grid">
   {% for product in products %}
     <a class="product-card" href="{{ url_for('products.details', product_id=product.id) }}">
-      <div class="product-image">{% if product.image %}<img src="{{ url_for('static', filename=product.image) }}" alt="{{ product.product_name }}" width="800" height="600" loading="lazy">{% else %}<div class="crop-placeholder crop-{{ loop.index }}"><span>{{ product.product_name[:1] }}</span></div>{% endif %}<span class="image-label">{{ product.category }}</span>{% if product.is_demo %}<span class="sample-badge">SAMPLE · illustrative price</span>{% endif %}<span class="stock-label">{{ product.quantity|int if product.quantity == product.quantity|int else product.quantity }} {{ product.unit }} available</span></div>
+      <div class="product-image">{% if product.image %}<img src="{{ image_url(product.image) }}" alt="{{ product.product_name }}" width="800" height="600" loading="lazy">{% else %}<div class="crop-placeholder crop-{{ loop.index }}"><span>{{ product.product_name[:1] }}</span></div>{% endif %}<span class="image-label">{{ product.category }}</span>{% if product.is_demo %}<span class="sample-badge">SAMPLE · illustrative price</span>{% endif %}<span class="stock-label">{{ product.quantity|int if product.quantity == product.quantity|int else product.quantity }} {{ product.unit }} available</span></div>
       <div class="product-card-info"><div><h3>{{ product.product_name }}</h3><span class="muted">{{ product.location }}</span></div><span class="price">₹{{ '%.2f'|format(product.price) }}<small> / {{ product.unit }}</small></span></div>
       <div class="product-card-foot"><span>{{ product.quality }}</span><span>by {{ product.farmer.name }}</span></div>
     </a>

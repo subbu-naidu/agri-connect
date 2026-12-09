@@ -141,6 +141,7 @@
 .admin-status-green { color: var(--admin-green); background: var(--admin-green-bg); }
 .admin-status-slate { color: var(--admin-slate); background: var(--admin-slate-bg); }
 .admin-status-pending { color: var(--admin-amber); background: var(--admin-amber-bg); }
+.admin-deployment-notice { margin: 0 0 18px; padding: 12px 16px; border: 1px solid rgba(25, 82, 47, .24); border-radius: 12px; color: #173c26; background: rgba(235, 248, 236, .96); font-size: 13px; }
 .admin-status-accepted { color: var(--admin-green); background: var(--admin-green-bg); }
 .admin-status-rejected { color: var(--admin-red); background: var(--admin-red-bg); }
 

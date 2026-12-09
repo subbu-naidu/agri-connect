@@ -7,6 +7,7 @@ from werkzeug.datastructures import FileStorage
 
 from models import AIAnalysis, Product, db
 from routes.ai import save_valid_image
+from services.image_storage import image_url, store_image
 from tests.conftest import login
 from vision import detector, quality_classifier
 from vision.image_processing import process_image
@@ -160,11 +161,84 @@ def test_saved_uploads_are_resized_and_optimised_jpeg(app):
     source.seek(0)
     upload = FileStorage(stream=source, filename="large-produce.png")
     with app.app_context():
-        filename, path = save_valid_image(upload)
+        stored = save_valid_image(upload)
+        path = stored.path
         with Image.open(path) as saved:
-            assert filename.endswith(".jpg")
+            assert path.name.endswith(".jpg")
             assert saved.format == "JPEG"
             assert saved.size == (1600, 800)
+
+
+def test_ai_route_returns_manual_guidance_when_vision_is_unavailable(
+    app, client, monkeypatch
+):
+    app.config.update(AI_ENABLED=False, LOCAL_AI_AVAILABLE=False)
+    monkeypatch.delenv("QUALITY_MODEL_PATH", raising=False)
+    login(client, "farmer@example.test", "FarmerPass!23")
+
+    response = client.post(
+        "/api/ai/analyze",
+        data={"image": (BytesIO(png_bytes()), "produce.png")},
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert result["recognition_available"] is False
+    assert result["detected_class"] is None
+    assert result["detection_message"] == (
+        "AI recognition is not available on this server, enter details manually."
+    )
+    assert result["quality"]["mode"] == "demo"
+    assert result["processed_image"]
+
+
+def test_ai_route_falls_back_to_manual_entry_when_remote_service_is_down(
+    app, client, monkeypatch
+):
+    app.config.update(
+        AI_ENABLED=True,
+        AI_SERVICE_URL="https://inference.example",
+        AI_SERVICE_SECRET="test-shared-key",
+        LOCAL_AI_AVAILABLE=False,
+    )
+
+    def unavailable(_path):
+        raise RuntimeError("service unavailable")
+
+    monkeypatch.setattr("routes.ai._remote_analysis", unavailable)
+    login(client, "farmer@example.test", "FarmerPass!23")
+
+    response = client.post(
+        "/api/ai/analyze",
+        data={"image": (BytesIO(png_bytes()), "produce.png")},
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert result["recognition_available"] is False
+    assert result["detection_message"] == (
+        "Remote AI recognition is unavailable; enter details manually."
+    )
+
+
+def test_temporary_image_storage_uses_temporary_media_route(app, client, tmp_path):
+    app.config.update(
+        TEMP_FILE_STORAGE=True,
+        TEMP_STORAGE_ROOT=str(tmp_path),
+        UPLOAD_FOLDER=str(tmp_path / "uploads"),
+        PROCESSED_FOLDER=str(tmp_path / "processed"),
+    )
+    with app.app_context():
+        stored = store_image(png_bytes(), "sample.png")
+        with app.test_request_context():
+            path = image_url(stored.reference)
+
+    assert path.startswith("/_temporary-media/uploads/")
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.data == png_bytes()
 
 
 def test_quality_classifier_demo_mode_has_no_prediction(monkeypatch, tmp_path):
@@ -251,6 +325,7 @@ def test_image_processing_resizes_and_writes_annotated_crop(tmp_path):
 def test_upload_analysis_is_linked_to_product_after_manual_confirmation(
     app, client, ids, monkeypatch
 ):
+    app.config.update(AI_ENABLED=True, LOCAL_AI_AVAILABLE=True)
     monkeypatch.setattr(
         "routes.ai.detect_objects",
         lambda _path: {
