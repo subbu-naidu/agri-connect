@@ -11,7 +11,6 @@ node_modules/
 tests/
 tools/
 models/
-ai_service/
 requirements-ai.txt
 requirements-dev.txt
 instance/

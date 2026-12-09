@@ -198,7 +198,7 @@ Install `requirements-ai.txt` and run the app with `flask --app app run`. The CO
 
 ### Vercel web app
 
-The root `app.py` exports `app = create_app()` and is a supported Python 3.12 Flask entrypoint; Vercel routes requests to that app. The Vercel build copies UI assets from `static/` into `public/static/` for CDN serving, while the function excludes those source assets. `requirements.txt` intentionally excludes Ultralytics, PyTorch, Torchvision, and OpenCV, so this is a light web function. `.vercelignore` and `vercel.json` exclude tests, tools, datasets, weights, caches, virtual environments, local databases, and generated uploads.
+The root `app.py` exports `app = create_app()` and is a supported Python 3.12 Flask entrypoint. `vercel.json` declares the root app and the `ai_service` Flask service, and routes incoming requests to the root app. The Vercel build copies UI assets from `static/` into `public/static/` for CDN serving. `requirements.txt` intentionally excludes Ultralytics, PyTorch, Torchvision, and OpenCV, so the web app remains a light function. `.vercelignore` excludes tests, tools, datasets, weights, caches, virtual environments, local databases, and generated uploads while retaining the AI service source.
 
 Set these Vercel environment variables:
 
